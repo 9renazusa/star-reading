@@ -139,7 +139,7 @@
       hh = tp[0]; mm = tp[1] || 0;
     }
     var offset = Number(birth.utcOffset) || 0;
-    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], hh - offset, mm, 0));
+    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], hh, mm - Math.round(offset * 60), 0));
   }
 
   /* ---------------------------------------------------------------- */
