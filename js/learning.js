@@ -110,7 +110,7 @@
     if(Object.keys(raw.completed).some(function(k){return !/^lesson(?:[1-9]|1[0-2])_[1-9]\d*$/.test(k)||typeof raw.completed[k]!=='boolean';}))throw Error('レッスン記録が不正です。');
     var ids=new Set(),selfCount=0;
     raw.profiles.forEach(function(p){
-      if(!obj(p)||typeof p.id!=='string'||!p.id||p.id.length>120||['__proto__','constructor','prototype','toString','valueOf'].indexOf(p.id)>=0||ids.has(p.id)||typeof p.name!=='string'||p.name.length>1000||typeof p.relation!=='string')throw Error('プロフィールの形式が不正です。');
+      if(!obj(p)||typeof p.id!=='string'||!p.id||p.id.length>120||(p.id in Object.prototype || p.id==='prototype')||ids.has(p.id)||typeof p.name!=='string'||p.name.length>1000||typeof p.relation!=='string' || !window.StarCore.RELATIONS.some(function(r){return r.key===p.relation;}))throw Error('プロフィールの形式が不正です。');
       ids.add(p.id);if(p.relation==='self'){selfCount++;if(p.id!=='self')throw Error('本人プロフィールが不正です。');}
       if(p.birth!==null){var b=p.birth;if(!obj(b)||!dateKey(b.date)||(!b.timeUnknown&&!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(b.time))||typeof b.lat!=='number'||typeof b.lon!=='number'||typeof b.utcOffset!=='number'||!Number.isFinite(b.lat)||!Number.isFinite(b.lon)||!Number.isFinite(b.utcOffset)||Math.abs(b.lat)>90||Math.abs(b.lon)>180||Math.abs(b.utcOffset)>14)throw Error('出生データの形式が不正です。');}
     });
@@ -142,7 +142,7 @@
     var generation=0;
     function show(raw){
       var l=normalize(raw.learning,raw.lineDate);preview.innerHTML='<div class="notice"><b>復元するデータ</b><p>プロフィール '+raw.profiles.length+' 件 ／ XP '+raw.xp+' ／ 修了レッスン '+Object.keys(raw.completed).filter(function(k){return raw.completed[k];}).length+' 件 ／ 学習記録 '+Object.keys(l.days).length+' 日</p><button id="sr-confirm-restore" class="btn">この内容で復元する</button> <button id="sr-cancel-restore" class="sr-share">キャンセル</button></div>';
-      preview.querySelector('#sr-confirm-restore').addEventListener('click',function(){if(!window.confirm('現在の学習データと出生データを置き換えます。復元しますか？'))return;try{ctx.restore(raw);window.alert('復元しました。');}catch(e){status('復元できませんでした。保存容量などを確認してください。現在のデータは変更していません。');}});
+      preview.querySelector('#sr-confirm-restore').addEventListener('click',function(){if(!window.confirm('現在の学習データと出生データを置き換えます。復元しますか？'))return;try{ctx.restore(raw);window.alert('復元しました。');}catch(e){status('復元処理でエラーが発生しました。保存容量を確認し、必要に応じて再起動して現在のデータを確認してください。');}});
       preview.querySelector('#sr-cancel-restore').addEventListener('click',function(){generation++;preview.innerHTML='';el.querySelector('#sr-import').value='';});
     }
     el.querySelector('#sr-import').addEventListener('change',function(e){var f=e.target.files[0],g=++generation;preview.innerHTML='';status('');if(!f)return;if(f.size>5000000){status('ファイルが大きすぎます。');return;}var reader=new FileReader();reader.onload=function(){if(g!==generation)return;try{show(parseBackup(String(reader.result)));}catch(err){status('復元できません：'+err.message);}};reader.onerror=function(){if(g===generation)status('ファイルを読み込めませんでした。');};reader.readAsText(f);});

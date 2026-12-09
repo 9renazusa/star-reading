@@ -42,6 +42,7 @@
   function normalizeWithLearning(raw) {
     var s = Core.normalizeState(raw);
     s.learning = Learning.normalize(raw && raw.learning, s.lineDate);
+    if (Learning.dateKey(s.lineDate)) s.lineDate = Learning.dateKey(s.lineDate).split('-').map(Number).join('-');
     return s;
   }
   function defaultState() {
