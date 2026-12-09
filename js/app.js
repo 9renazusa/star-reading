@@ -133,18 +133,30 @@
 
   /* ---------------- navigation ---------------- */
 
-  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'practice', 'backup'];
+  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'curriculum', 'practice', 'backup', 'more'];
+  var unitRequestsLeft = 12;
+  var setupForLesson = false;
   function showView(name) {
+    // A quiz in progress is not saved until completion. Avoid accidental loss.
+    if (currentView === 'lesson' && name !== 'lesson' && session && session.phase === 'quiz') {
+      if (!window.confirm('このレッスンの途中経過は保存されません。移動しますか？')) return;
+      session = null;
+    } else if (currentView === 'lesson' && name !== 'lesson') session = null;
+    if (name !== 'setup') setupForLesson = false;
     window.StarExtras.stop();
     currentView = name;
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
     nav.forEach(function (b) {
-      var active = b.getAttribute('data-view') === (name === 'lesson' ? 'home' : name);
+      var tab = name === 'lesson' ? 'curriculum' :
+        (['chart','profile','words','setup','backup'].indexOf(name) !== -1 ? 'more' : name);
+      var active = b.getAttribute('data-view') === tab;
       b.classList.toggle('active', active);
       if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     if (name === 'home') renderHome();
+    if (name === 'curriculum') renderCurriculum();
+    if (name === 'more') renderMore();
     if (name === 'setup') renderSetup();
     if (name === 'chart') renderChart();
     if (name === 'profile') renderProfile();
@@ -190,16 +202,108 @@
 
   /* ---------------- home ---------------- */
 
+  // The sequence is authoritative; do not unlock later units if an earlier
+  // file has not loaded. Completed lessons remain replayable.
+  function lessonCatalog(units, completed) {
+    var rows = [], next = null, previousDone = true, expectedUnit = 1;
+    units.slice().sort(function(a,b){return a.unit.order-b.unit.order;}).forEach(function(ud) {
+      var contiguous = ud.unit.order === expectedUnit;
+      if (contiguous) expectedUnit++;
+      else previousDone = false;
+      ud.lessons.forEach(function(l) {
+        var done = !!completed[l.id], unlocked = contiguous && previousDone;
+        var row = {lesson:l, unit:ud.unit, done:done, unlocked:unlocked || done};
+        rows.push(row);
+        if (!next && !done && unlocked) next = row;
+        previousDone = contiguous && done;
+      });
+    });
+    return {rows:rows,next:next,done:rows.filter(function(r){return r.done;}).length,
+      allDone:expectedUnit === 13 && rows.length === 36 && rows.every(function(r){return r.done;})};
+  }
+  function catalog() { return lessonCatalog(unitsData, state.completed); }
+  function nextLessonHtml() {
+    var c = catalog(), n = c.next, html = '<div class="card sr-next-lesson"><p class="card-label">✦ YOUR NEXT LESSON</p>';
+    if (n) {
+      html += '<h2 class="sr-next-title">' + (c.done ? '今日も、星を学ぼう。' : 'さあ、星を学ぼう。') + '</h2>' +
+        '<p class="sr-next-meta">UNIT ' + n.unit.order + ' · LESSON ' + n.lesson.order + '</p>' +
+        '<h3 class="sr-next-name">' + esc(n.lesson.title_ja) + '</h3>' +
+        '<p class="small sr-next-sub">' + esc(n.lesson.title_en) + '</p>' +
+        '<button type="button" class="btn sr-next-start" id="sr-start-next">▶ ' + (c.done ? '学習を続ける' : 'レッスンを始める') + '</button>';
+      if (!selfBirth()) html += '<button type="button" class="sr-text-button" id="sr-setup-start">出生情報を登録してから始める</button>' +
+        '<p class="small sr-next-hint">登録は任意です。自分の星を教材にしたい方は出生情報を入力してください。</p>';
+    } else if (c.allDone) {
+      html += '<h2 class="sr-next-title">全36レッスン修了！</h2><p>覚えた英語を復習しましょう。</p>' +
+        '<button type="button" class="btn sr-next-start" id="sr-next-practice">復習・リスニングへ</button>';
+    } else {
+      html += '<h2 class="sr-next-title">' + (unitRequestsLeft ? '教材を読み込み中…' : '教材を読み込めませんでした') + '</h2>' +
+        '<p class="small">' + (unitRequestsLeft ? '準備ができるとレッスンを開始できます。' : '通信状態を確認し、画面を再読み込みしてください。') + '</p>';
+    }
+    return html + '<button type="button" class="sr-text-button" id="sr-show-curriculum">全36レッスンを見る →</button></div>';
+  }
+  function openNextLesson() {
+    var next = catalog().next;
+    if (next) startLesson(next.lesson,next.unit.order);
+    else showView('curriculum');
+  }
+  function bindNextLesson() {
+    var b = $('sr-start-next'); if(b) b.addEventListener('click',openNextLesson);
+    b = $('sr-show-curriculum'); if(b) b.addEventListener('click',function(){showView('curriculum');});
+    b = $('sr-next-practice'); if(b) b.addEventListener('click',function(){showView('practice');});
+    b = $('sr-setup-start'); if(b) b.addEventListener('click',function(){
+      setupTargetId='self'; setupForLesson=true; showView('setup');
+    });
+  }
+  function renderCurriculum() {
+    var el=$('view-curriculum'), c=catalog();
+    var html='<h2 class="view-title">LESSON — レッスン一覧</h2>' +
+      '<p class="small">全36レッスン ／ 修了 '+c.done+' / 36</p>' +
+      '<div class="progress-line"><div style="width:'+Math.min(100,c.done/36*100)+'%"></div></div>';
+    if (c.next) html+='<p class="small">次のレッスン：'+esc(c.next.lesson.title_ja)+'</p>';
+    if (unitRequestsLeft) html+='<p class="small">教材を読み込み中…</p>';
+    else if(unitsData.length!==12) html+='<div class="notice">一部の教材を読み込めませんでした。通信状態を確認して再読み込みしてください。</div>';
+    unitsData.forEach(function(ud) {
+      var u=ud.unit;
+      html+='<div class="unit"><div class="unit-head"><div class="unit-no">UNIT '+u.order+'</div>'+
+        '<div class="unit-name">'+esc(u.title_en)+' — '+esc(u.title_ja)+'</div>'+
+        '<div class="unit-theme">'+esc(u.theme_ja)+'</div></div>';
+      c.rows.filter(function(r){return r.unit.order===u.order;}).forEach(function(r) {
+        var l=r.lesson, isNext=c.next && c.next.lesson.id===l.id;
+        html+='<button type="button" class="lesson-row'+(isNext?' sr-current-lesson':'')+'" data-lesson="'+esc(l.id)+'"'+(r.unlocked?'':' disabled')+'>'+
+          '<span class="no">'+u.order+'.'+l.order+'</span><span class="ttl">'+esc(l.title_ja)+
+          '<span class="en">'+esc(l.title_en)+' ／ 新しい語 '+l.newWords.length+' ＋ 用語 '+l.newTerms.length+'</span></span>'+
+          '<span class="st">'+(r.done?'✓ 復習':r.unlocked?'START →':'LOCKED')+'</span></button>';
+      });
+      html+='</div>';
+    });
+    el.innerHTML=html;
+    el.querySelectorAll('[data-lesson]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var row=catalog().rows.find(function(r){return r.lesson.id===btn.getAttribute('data-lesson');});
+        if(row && row.unlocked) startLesson(row.lesson,row.unit.order);
+      });
+    });
+  }
+  function renderMore() {
+    var el=$('view-more');
+    var items=[
+      ['profile','☉','自己鑑定','MY PROFILE — 日本語と英語で自分を読む'],
+      ['chart','✧','ホロスコープ','CHART — 星の配置を確認する'],
+      ['words','Aa','単語・用語集','WORDS — 覚えた語と占星術用語'],
+      ['setup','＋','出生情報・プロフィール','BIRTH DATA — 自分や大切な人の登録'],
+      ['backup','⇄','学習データ管理','DATA — バックアップと復元']
+    ];
+    el.innerHTML='<h2 class="view-title">MORE — その他の機能</h2><div class="sr-more-list">'+items.map(function(x){
+      return '<button type="button" class="sr-more-item" data-more="'+x[0]+'"><span class="sr-more-icon" aria-hidden="true">'+x[1]+'</span>'+
+        '<span class="sr-more-copy"><b>'+x[2]+'</b><span class="small">'+x[3]+'</span></span><span aria-hidden="true">›</span></button>';
+    }).join('')+'</div>';
+    el.querySelectorAll('[data-more]').forEach(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-more'));});});
+  }
+
   function renderHome() {
     var el = $('view-home');
     var ms = mastered();
-    var html = '';
-
-    if (!selfBirth()) {
-      html += '<div class="notice"><b>はじめに出生情報を入力してください。</b><br>' +
-        'あなたの出生チャートが、そのまま英語学習の教材になります。データはこのブラウザの中にだけ保存されます。' +
-        '<div class="btn-row"><button class="btn" id="home-setup">出生情報を入力する</button></div></div>';
-    }
+    var html = nextLessonHtml();
 
     html += '<div class="card"><p class="card-label">YOUR PROGRESS</p>' +
       '<div class="big-number">' + ms.words.length + ' <small>/ 1,500 WORDS MASTERED</small></div>' +
@@ -227,63 +331,12 @@
         '<div class="btn-row"><button class="btn" id="home-people">プロフィールを追加・切り替え</button></div></div>';
     }
 
-    html += '<h2 class="view-title">Units</h2>';
-
-    if (!unitsData.length) {
-      html += '<div class="error-box">レッスンデータ（data/unit1.json など）を読み込めませんでした。' +
-        'ファイルを直接開いている場合は、ローカルサーバー経由で開いてください（例：<code>python3 -m http.server</code>）。</div>';
-    } else {
-      // Lessons unlock in one global sequence across units:
-      // a lesson opens when the previous lesson (in any unit) is done.
-      var isFirst = true;
-      var prevDone = false;
-      unitsData.forEach(function (ud) {
-        var u = ud.unit;
-        html += '<div class="unit"><div class="unit-head">' +
-          '<div class="unit-no">UNIT ' + u.order + '</div>' +
-          '<div class="unit-name">' + esc(u.title_en) + ' — ' + esc(u.title_ja) + '</div>' +
-          '<div class="unit-theme">' + esc(u.theme_ja) + '</div></div>';
-        ud.lessons.forEach(function (lesson) {
-          var done = !!state.completed[lesson.id];
-          var unlocked = isFirst || prevDone;
-          var st = done ? '✓ DONE' : (unlocked ? 'START →' : 'LOCKED');
-          html += '<button class="lesson-row" data-lesson="' + esc(lesson.id) + '"' + (unlocked ? '' : ' disabled') + '>' +
-            '<span class="no">' + u.order + '.' + lesson.order + '</span>' +
-            '<span class="ttl">' + esc(lesson.title_ja) + '<span class="en">' + esc(lesson.title_en) +
-            ' ／ 新しい語 ' + lesson.newWords.length + ' ＋ 用語 ' + lesson.newTerms.length + '</span></span>' +
-            '<span class="st">' + st + '</span></button>';
-          isFirst = false;
-          prevDone = done;
-        });
-        html += '</div>';
-      });
-    }
-
-    var loadedOrders = {};
-    unitsData.forEach(function (ud) { loadedOrders[ud.unit.order] = true; });
-    FUTURE_UNITS.forEach(function (fu) {
-      if (loadedOrders[fu.no]) return; // a real unit file exists: no COMING SOON placeholder
-      html += '<div class="unit locked"><div class="unit-head">' +
-        '<div class="unit-no">UNIT ' + fu.no + ' — COMING SOON</div>' +
-        '<div class="unit-name">' + esc(fu.name) + ' — ' + esc(fu.ja) + '</div>' +
-        '<div class="unit-theme">' + esc(fu.theme) + '</div></div></div>';
-    });
-
     el.innerHTML = html;
     Learning.bindDashboard(el, function(v){ showView(v); });
-    var bs = $('home-setup'); if (bs) bs.addEventListener('click', function () { setupTargetId = 'self'; showView('setup'); });
+    bindNextLesson();
     var bt = $('home-today'); if (bt) bt.addEventListener('click', function () { showView('today'); });
     var bp = $('home-profile'); if (bp) bp.addEventListener('click', function () { showView('profile'); });
     var bpp = $('home-people'); if (bpp) bpp.addEventListener('click', function () { showView('setup'); });
-    el.querySelectorAll('[data-lesson]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var id = btn.getAttribute('data-lesson');
-        for (var ui = 0; ui < unitsData.length; ui++) {
-          var lesson = unitsData[ui].lessons.filter(function (l) { return l.id === id; })[0];
-          if (lesson) { startLesson(lesson, unitsData[ui].unit.order); break; }
-        }
-      });
-    });
   }
 
   /* ---------------- setup: profile management ---------------- */
@@ -373,7 +426,7 @@
       '<div class="field"><label for="f-lon">経度（東経＋／西経−）</label><input type="number" id="f-lon" step="0.0001" min="-180" max="180" value="' + esc(b.lon) + '"></div>' +
       '<div class="field"><label for="f-tz">UTC時差（日本は9）</label><input type="number" id="f-tz" step="0.5" min="-14" max="14" value="' + esc(b.utcOffset) + '"></div>' +
       '</div>' +
-      '<div class="btn-row"><button type="submit" class="btn">保存してチャートを見る</button></div>' +
+      '<div class="btn-row"><button type="submit" class="btn">' + (setupForLesson && isSelf ? '保存してレッスンへ' : '保存してチャートを見る') + '</button></div>' +
       '</form>';
 
     if (selfBirth()) {
@@ -471,7 +524,8 @@
       state.viewProfileId = profile.id;
       setupTargetId = profile.id;
       saveState();
-      showView('chart');
+      if (setupForLesson && profile.relation === 'self') { setupForLesson = false; openNextLesson(); }
+      else showView('chart');
     });
     var db = $('del-birth');
     if (db) db.addEventListener('click', function () {
@@ -827,7 +881,8 @@
         '<h2 class="view-title" style="font-size:20px; letter-spacing:0.08em; text-transform:none">' + esc(lesson.title_ja) + '</h2>' +
         '<p class="lead">' + esc(lesson.theme_ja) + '</p>' +
         '<p class="small">文型：' + esc(lesson.pattern) + ' ／ 目標：' + esc(lesson.canDo_ja) + '</p>';
-      html += '<h3 class="block-title">新しい専門用語</h3><table class="word-table">' +
+      html += '<div class="btn-row sr-lesson-intro-actions"><button class="btn" id="lesson-start-top">演習をはじめる（' + lesson.exercises.length + '問）</button></div>' +
+        '<h3 class="block-title">新しい専門用語</h3><table class="word-table">' +
         lesson.newTerms.map(function (t) {
           return '<tr><td>' + esc(t.en) + voice(t.en) + '</td><td>' + esc(t.ja) + '<br><span class="small">' + esc(t.note_ja || '') + '</span></td></tr>';
         }).join('') + '</table>';
@@ -842,8 +897,10 @@
       html += '<div class="btn-row"><button class="btn" id="lesson-start">演習をはじめる（' + lesson.exercises.length + '問）</button>' +
         '<button class="btn ghost" id="lesson-back">もどる</button></div>';
       el.innerHTML = html;
-      $('lesson-start').addEventListener('click', function () { session.phase = 'quiz'; renderLesson(); });
-      $('lesson-back').addEventListener('click', function () { session = null; showView('home'); });
+      function beginQuiz() { session.phase = 'quiz'; renderLesson(); window.scrollTo(0,0); }
+      $('lesson-start').addEventListener('click', beginQuiz);
+      $('lesson-start-top').addEventListener('click', beginQuiz);
+      $('lesson-back').addEventListener('click', function () { session = null; showView('curriculum'); });
       return;
     }
     if (session.phase === 'complete') { renderLessonComplete(el); return; }
@@ -897,7 +954,7 @@
       renderTiles();
     }
     $('btn-check').addEventListener('click', judge);
-    $('btn-quit').addEventListener('click', function () { session = null; showView('home'); });
+    $('btn-quit').addEventListener('click', function () { showView('curriculum'); });
   }
 
   function renderTiles() {
@@ -989,6 +1046,7 @@
     }
     renderLesson();
     renderStatus();
+    window.scrollTo(0,0);
   }
 
   function renderLessonComplete(el) {
@@ -1012,10 +1070,15 @@
     }
     html += '<p class="sr-rank">' + esc(window.StarExtras.rank(mastered().words.length)) + '</p>' +
       (unitsData.length === 12 ? shareCard(progressShare(), '学習成果をシェア') : '') +
-      '<div class="btn-row"><button class="btn" id="done-home">HOME へ</button>' +
+      '<div class="btn-row sr-complete-actions">' +
+      (catalog().next ? '<button class="btn" id="done-next">次のレッスンへ →</button>' : '') +
+      '<button class="btn ghost" id="done-home">HOME へ</button>' +
+      '<button class="btn ghost" id="done-list">レッスン一覧</button>' +
       (selfBirth() ? '<button class="btn ghost" id="done-chart">チャートを見る</button>' : '') + '</div>';
     el.innerHTML = html;
     $('done-home').addEventListener('click', function () { session = null; showView('home'); });
+    $('done-list').addEventListener('click', function () { session = null; showView('curriculum'); });
+    var dn = $('done-next'); if (dn) dn.addEventListener('click', openNextLesson);
     var dc = $('done-chart');
     if (dc) dc.addEventListener('click', function () {
       session = null;
@@ -1085,11 +1148,17 @@
         .then(function (data) {
           unitsData.push(data);
           unitsData.sort(function (a, b) { return a.unit.order - b.unit.order; });
-          renderHome(); renderStatus();
+        })
+        .catch(function () { /* that unit stays unavailable */ })
+        .then(function () {
+          unitRequestsLeft--;
+          if (currentView === 'home') renderHome();
+          if (currentView === 'curriculum') renderCurriculum();
+          renderStatus();
           if (currentView === 'today') renderToday();
           if (currentView === 'practice' && !practice) renderPractice();
-        })
-        .catch(function () { /* that unit stays unavailable; home shows what loaded */ });
+          if (currentView === 'lesson' && session && session.phase === 'complete') renderLessonComplete($('view-lesson'));
+        });
     })('unit' + un);
   }
 

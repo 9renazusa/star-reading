@@ -38,7 +38,7 @@
   }
   function dashboard(l,today,hasBirth,hasCompleted){
     var k=dateKey(today), d=l.days[k]||{}, missions=[
-      ['lesson','レッスンを1つ修了','home','レッスン一覧へ',true],
+      ['lesson','レッスンを1つ修了','curriculum','レッスン一覧へ',true],
       ['today','Today’s Lineの問題に正解','today',hasBirth?'今日の星を読む':'出生情報を入力',hasBirth],
       ['practice','復習またはリスニングを1セット','practice','復習・リスニング',hasCompleted]];
     var done=missions.filter(function(m){return d[m[0]];}).length;
@@ -49,7 +49,7 @@
     html+='<p class="small">修了・正解した日だけ記録します。過去の記録がない日はさかのぼって加算しません。</p><div class="sr-actions"><button class="sr-share" data-sr-nav="practice">復習・リスニング</button><button class="sr-share" data-sr-nav="backup">学習データの管理</button></div></div>';
     return html;
   }
-  function bindDashboard(el,go){el.querySelectorAll('[data-sr-nav]').forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-sr-nav');if(v==='home'){var title=Array.from(el.querySelectorAll('h2')).find(function(x){return x.textContent==='Units';});if(title)title.scrollIntoView({behavior:'smooth'});}else go(v);});});}
+  function bindDashboard(el,go){el.querySelectorAll('[data-sr-nav]').forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-sr-nav');go(v);});});}
   function shuffle(a,random){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
   function pool(units,completed,mode){
     var seen=new Set(), all=[];
