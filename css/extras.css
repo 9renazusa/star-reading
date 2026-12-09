@@ -14,3 +14,8 @@
 .sr-actions { display:flex; flex-wrap:wrap; gap:4px; }
 .sr-post { width:100%; padding:8px; font:inherit; font-size:14px; border:1px solid #aaa; border-radius:4px; }
 .sr-share:focus-visible,.sr-voice:focus-visible { outline:2px solid #937437; outline-offset:2px; }
+
+/* Discreet creator credit, not an advertisement. */
+.site-footer .sr-creator { line-height:1.8; }
+.site-footer .sr-creator a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+.site-footer .sr-creator a:hover, .site-footer .sr-creator a:focus-visible { color:var(--ink); }
