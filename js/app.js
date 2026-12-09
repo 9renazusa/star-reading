@@ -1046,6 +1046,13 @@
     if (!document.hidden && currentView === 'home') renderHome();
   });
 
+  // PWA update readiness: no writes to stored data here.
+  // A practice session can remain resumable even after navigating to HOME.
+  window.StarUpdateSafe = function () {
+    return currentView === 'home' && !(practice && !practice.finished) &&
+      !document.querySelector('dialog[open]');
+  };
+
   /* ---------------- init ---------------- */
 
   $('main-nav').querySelectorAll('button').forEach(function (btn) {

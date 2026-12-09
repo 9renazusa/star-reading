@@ -21,3 +21,10 @@
 - PRACTICE: completed lessons only; vocabulary and listening, up to five questions, prioritizes mistakes; no repeated XP or vocabulary credit.
 - DATA: versioned JSON export/import, validation and preview, explicit replace confirmation, one local pre-restore recovery copy. Keep backups private; no cloud sync.
 - Existing storage key is unchanged. Learning history is an optional field in the same saved state.
+
+## v1.4.1
+- 起動・復帰・オンライン復帰・利用中5分間隔でService Workerの更新を確認。フッターから手動確認も可能。
+- 全ファイルの事前キャッシュが完了して待機状態になった新版のみ通知。HOMEで明示的に更新を実行（未完了の復習・共有画面を除く）。
+- 他の同一スコープのウィンドウが開いている場合は更新を中止し、閉じるよう案内。初回のService Worker有効化では自動再読み込みしない。
+- localStorageの変更・削除は行わない。v1.4以前から最初のv1.4.1への移行だけは従来の完全終了・再起動が必要な場合があります。
+- 新しいリリースでは sw.js の VERSION と index.html の表示バージョンを必ず変更すること。

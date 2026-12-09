@@ -28,6 +28,14 @@
     <button type="button" data-view="backup">DATA</button>
   </nav>
   <div class="status-bar" id="status-bar"></div>
+  <aside class="sr-update" id="sr-update-banner" hidden aria-label="アプリの更新">
+    <strong>新しいバージョンが利用できます</strong>
+    <p id="sr-update-note" role="status">HOMEから、学習記録を維持したまま更新できます。</p>
+    <div class="sr-update-actions">
+      <button type="button" class="btn" id="sr-update-now">最新版にアップデート</button>
+      <button type="button" class="sr-share" id="sr-update-later">あとで</button>
+    </div>
+  </aside>
   <div class="sr-audio-tools" id="sr-audio-tools" hidden>
     <label for="sr-speed">🔊 音声速度</label>
     <select id="sr-speed"><option value="normal">通常</option><option value="slow">ゆっくり</option></select>
@@ -51,7 +59,8 @@
 <footer class="site-footer">
   <p>出生データはこのブラウザの中（localStorage）にだけ保存され、外部に送信されることはありません。</p>
   <p class="sr-creator">開発・監修：九蓮梓 <span aria-hidden="true">｜</span> <a href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">個人鑑定・ご相談（mond）↗</a></p>
-  <p><a href="privacy.html">Privacy Policy</a> ／ v1.4</p>
+  <p><a href="privacy.html">Privacy Policy</a> ／ v1.4.1</p>
+  <p id="sr-update-tools" hidden><button type="button" class="sr-share" id="sr-check-update">最新版を確認</button> <span id="sr-update-status" role="status" aria-live="polite"></span></p>
   <p class="credit">Planet positions: Astronomy Engine (MIT License, © Don Cross). Houses: Placidus, self-implemented.</p>
 </footer>
 

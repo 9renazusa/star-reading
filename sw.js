@@ -1,5 +1,5 @@
 // Bump VERSION for every change to cached assets.
-const VERSION = 'v1.4';
+const VERSION = 'v1.4.1';
 const BASE = self.registration.scope;
 const PREFIX = 'star-reading-pwa-' + BASE + '-';
 const CACHE = PREFIX + VERSION;
@@ -23,6 +23,29 @@ self.addEventListener('install', event => {
     await cache.addAll(URLS.map(url => new Request(url, {cache: 'reload'})));
   })());
   // Do not interrupt an active lesson with skipWaiting().
+});
+// Activate only after an explicit request from the foreground app.
+// A worker update is scope-wide: do not interrupt another open app window.
+self.addEventListener('message', event => {
+  if (!event.data || event.data.type !== 'SR_ACTIVATE_UPDATE') return;
+  const port = event.ports && event.ports[0];
+  const reply = data => { if (port) port.postMessage(data); };
+  event.waitUntil((async () => {
+    try {
+      const source = event.source;
+      if (!source || !source.id || !source.url || !source.url.startsWith(BASE)) {
+        reply({ok:false, reason:'invalid-client'}); return;
+      }
+      const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+      if (windows.some(c => c.id !== source.id && c.url.startsWith(BASE))) {
+        reply({ok:false, reason:'other-window'}); return;
+      }
+      reply({ok:true, version:VERSION});
+      await self.skipWaiting();
+    } catch (error) {
+      reply({ok:false, reason:'activation-failed'});
+    }
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
