@@ -1,11 +1,11 @@
 // Bump VERSION for every change to cached assets.
-const VERSION = 'v1';
+const VERSION = 'v1.1';
 const BASE = self.registration.scope;
 const PREFIX = 'star-reading-pwa-' + BASE + '-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', './index.html', './privacy.html',
-  './css/style.css', './js/app.js', './js/core.js', './js/chart.js',
+  './css/style.css', './css/extras.css', './js/extras.js', './js/app.js', './js/core.js', './js/chart.js',
   './vendor/astronomy-engine.js', './vendor/LICENSE-astronomy-engine.txt',
   './data/glossary.json', './data/readings-core.json',
   './data/readings-profile.json', './data/todays-line.json',

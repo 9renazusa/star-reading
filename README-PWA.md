@@ -9,3 +9,9 @@
 - Chrome DevTools → Application → Manifest / Service Workers / Cache Storage で確認。
 - キャッシュ名は STAR READING のスコープを含み、他アプリのキャッシュは削除しません。
 - プッシュ通知・認証・課金はこのリリースに含まれません。
+
+## v1.1
+- 学習画面・鑑定画面に音声ボタン。ヘッダーで通常／低速を切り替え、停止可能。
+- CHART と本人の PROFILE、TODAY、HOME とレッスン完了画面から PNG シェア。プレビューで確認してから共有、保存、投稿文コピー。画像添付が非対応の場合は保存してSNSで添付。
+- 既存の localStorage キーと保存形式は変更していません。
+- 端末の音声・共有対応に依存するため、iPhone PWA と Android / PC で実機確認してください。

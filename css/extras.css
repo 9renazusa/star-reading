@@ -1,0 +1,16 @@
+/* STAR READING v1.1 — native-style speech and sharing controls */
+.sr-audio-tools { margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px; }
+.sr-audio-tools[hidden] { display:none; }
+.sr-audio-tools select { font:inherit; padding:6px; color:#111; background:white; border:1px solid #aaa; }
+.sr-voice,.sr-share { display:inline-flex; align-items:center; justify-content:center; min-height:38px; background:white; color:#111; border:1px solid #aaa; border-radius:4px; font:inherit; font-size:12px; padding:6px 10px; margin:3px; cursor:pointer; vertical-align:middle; text-decoration:none; }
+.sr-voice { min-width:38px; padding:5px; font-size:16px; }
+.sr-voice[aria-pressed="true"] { background:#171629; color:white; }
+.sr-rank { font-size:14px; letter-spacing:.08em; font-weight:bold; }
+.sr-dialog { color:#111; background:white; border:1px solid #888; border-radius:12px; padding:16px; width:min(92vw,520px); max-height:90vh; max-height:90dvh; overflow:auto; box-shadow:0 8px 40px #0005; }
+.sr-dialog::backdrop { background:rgba(0,0,0,.65); }
+.sr-dialog-fallback { position:fixed; top:4vh; left:50%; transform:translateX(-50%); z-index:9999; }
+.sr-dialog-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+.sr-preview { width:100%; max-height:52vh; object-fit:contain; display:block; background:#171629; border-radius:4px; }
+.sr-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.sr-post { width:100%; padding:8px; font:inherit; font-size:14px; border:1px solid #aaa; border-radius:4px; }
+.sr-share:focus-visible,.sr-voice:focus-visible { outline:2px solid #937437; outline-offset:2px; }

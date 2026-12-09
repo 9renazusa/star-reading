@@ -102,6 +102,13 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
   }
+  // v1.1: presentation-only helpers. No changes to saved state.
+  function voice(s) { return window.StarExtras.voiceButton(s); }
+  function shareCard(data, label) { return window.StarExtras.shareButton(data, label); }
+  function progressShare() {
+    var ms = mastered();
+    return { kind: 'progress', words: ms.words.length, total: Core.TOTAL_GENERAL_WORDS, xp: state.xp };
+  }
   function fmtDeg(d) {
     var deg = Math.floor(d);
     var min = Math.floor((d - deg) * 60 + 1e-9);
@@ -121,6 +128,7 @@
 
   var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson'];
   function showView(name) {
+    window.StarExtras.stop();
     currentView = name;
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
@@ -183,7 +191,9 @@
     html += '<div class="card"><p class="card-label">YOUR PROGRESS</p>' +
       '<div class="big-number">' + ms.words.length + ' <small>/ 1,500 WORDS MASTERED</small></div>' +
       '<div class="progress-line"><div style="width:' + (ms.words.length / Core.TOTAL_GENERAL_WORDS * 100).toFixed(1) + '%"></div></div>' +
-      '<p class="small">専門用語 ' + ms.terms.length + ' 語 ／ XP ' + state.xp + '</p></div>';
+      '<p class="small">専門用語 ' + ms.terms.length + ' 語 ／ XP ' + state.xp + '</p>' +
+      '<p class="sr-rank">' + esc(window.StarExtras.rank(ms.words.length)) + '</p>' +
+      (unitsData.length === 12 ? shareCard(progressShare(), '学習成果をシェア') : '') + '</div>';
 
     if (selfBirth() && selfChart()) {
       var moonToday = SC.signOf(SC.planetLongitudes(new Date()).Moon);
@@ -506,6 +516,14 @@
         ' <span class="small">' + esc(ch.asc.sign.ja) + '</span></div></div>';
     }
     html += '</div>';
+    if (p.id === selfProfile().id) {
+      html += '<div class="btn-row">' + shareCard({
+        kind: 'stars', en: 'Sun in ' + ch.planets.Sun.sign.en + '\nMoon in ' + ch.planets.Moon.sign.en +
+          (!limited ? '\nAscendant in ' + ch.asc.sign.en : ''),
+        ja: '太陽：' + ch.planets.Sun.sign.ja + ' ／ 月：' + ch.planets.Moon.sign.ja +
+          (!limited ? ' ／ ASC：' + ch.asc.sign.ja : '（出生時刻不明・月は正午で計算）')
+      }, 'MY STARSをシェア') + '</div>';
+    }
 
     html += '<h3 class="block-title">すべての天体</h3><table class="data"><tr><th>PLANET</th><th>SIGN</th><th style="text-align:right">DEGREE</th></tr>';
     PLANET_ORDER.forEach(function (name) {
@@ -518,7 +536,8 @@
     html += '<h3 class="block-title">英語で言ってみる</h3>';
     PLANET_ORDER.forEach(function (name) {
       var p = ch.planets[name];
-      html += '<div class="myline">My ' + name + ' is in ' + esc(p.sign.en) + '.<span>私の' + PLANET_JA[name] + 'は' + esc(p.sign.ja) + 'にある</span></div>';
+      var en = 'My ' + name + ' is in ' + p.sign.en + '.';
+      html += '<div class="myline">' + esc(en) + voice(en) + '<span>私の' + PLANET_JA[name] + 'は' + esc(p.sign.ja) + 'にある</span></div>';
     });
 
     if (!limited) {
@@ -593,7 +612,9 @@
 
     html += '<div class="card"><p class="card-label">PROFILE — プロフィール一文</p>' +
       '<div class="profile-line">' + esc(lang === 'en' ? profile.profileLine.en : profile.profileLine.ja) + '</div>' +
-      '<p class="small">' + esc(lang === 'en' ? profile.profileLine.ja : profile.profileLine.en) + '</p></div>';
+      '<p class="small">' + esc(lang === 'en' ? profile.profileLine.ja : profile.profileLine.en) + '</p>' +
+      voice(profile.profileLine.en) +
+      (p.id === selfProfile().id ? shareCard({kind:'stars', title:'PROFILE', en:profile.profileLine.en, ja:profile.profileLine.ja}, '鑑定文をシェア') : '') + '</div>';
 
     profile.sections.forEach(function (s) {
       var label = PROFILE_LABELS[s.key] || { en: '', ja: '' };
@@ -602,19 +623,21 @@
       html += '<div class="profile-block"><p class="p-label">' +
         esc(s.planet.toUpperCase()) + ' IN ' + esc(s.signEn.toUpperCase()) + ' — ' + esc(label.en) + '／' + esc(label.ja) + '</p>' +
         '<div class="p-main">' + esc(main) + '</div>' +
-        '<div class="p-sub">' + esc(sub) + '</div></div>';
+        '<div class="p-sub">' + esc(sub) + '</div>' + voice(s.en) +
+        (p.id === selfProfile().id ? shareCard({kind:'stars', title:s.planet.toUpperCase() + ' IN ' + s.signEn.toUpperCase(),
+          en:s.en, ja:s.ja}, 'この星をシェア') : '') + '</div>';
     });
 
     html += '<h3 class="block-title">自己紹介サマリー — PROFILE SUMMARY</h3>' +
       '<div class="card"><div class="' + (lang === 'en' ? 'today-en' : 'profile-summary-ja') + '">' +
       esc(lang === 'en' ? profile.summary.en : profile.summary.ja) + '</div>' +
-      '<div class="today-ja">' + esc(lang === 'en' ? profile.summary.ja : profile.summary.en) + '</div></div>';
+      '<div class="today-ja">' + esc(lang === 'en' ? profile.summary.ja : profile.summary.en) + '</div>' + voice(profile.summary.en) + '</div>';
 
     if (profile.overall) {
       html += '<h3 class="block-title">全体のまとめ — THE WHOLE PICTURE</h3>' +
         '<div class="card"><div class="' + (lang === 'en' ? 'today-en' : 'profile-summary-ja') + '">' +
         esc(lang === 'en' ? profile.overall.en : profile.overall.ja) + '</div>' +
-        '<div class="today-ja">' + esc(lang === 'en' ? profile.overall.ja : profile.overall.en) + '</div></div>';
+        '<div class="today-ja">' + esc(lang === 'en' ? profile.overall.ja : profile.overall.en) + '</div>' + voice(profile.overall.en) + '</div>';
     }
 
     html += '<p class="small">※ 傾向を読むための文章です。未来や性格を断定するものではありません。英語版は、学習の進度に合わせてスラスラ読めるようになることを目指す文章です。</p>';
@@ -676,7 +699,9 @@
       ' — 今日の月は ' + esc(moonToday.ja) + '（' + esc(moonToday.en) + '）にあります。</p>';
     html += '<div class="card"><p class="card-label">TODAY\u2019S LINE</p><div class="today-en">' +
       line.lines_en.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + '</div>' +
-      '<div class="today-ja">' + esc(line.ja_summary) + '</div>' +
+      '<div class="today-ja">' + esc(line.ja_summary) + '</div>' + voice(line.lines_en.join(' ')) +
+      shareCard({kind:'today', title:now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate(),
+        en:line.lines_en.join('\n'), ja:line.ja_summary}, '今日の一文をシェア') +
       '<p class="small">※ 傾向を読むための練習文です。未来を断定するものではありません。</p></div>';
 
     html += '<h3 class="block-title">読み取りチェック</h3>' +
@@ -738,7 +763,7 @@
       if (!entries.length) return;
       html += '<h3 class="block-title">' + cat.en + ' — ' + cat.ja + '</h3><table class="word-table">' +
         entries.map(function (e) {
-          return '<tr><td>' + esc(e.en) + '</td><td>' + esc(e.ja) + '</td></tr>';
+          return '<tr><td>' + esc(e.en) + voice(e.en) + '</td><td>' + esc(e.ja) + '</td></tr>';
         }).join('') + '</table>';
     });
     el.innerHTML = html;
@@ -770,6 +795,7 @@
   }
 
   function renderLesson() {
+    window.StarExtras.stop();
     var el = $('view-lesson');
     var lesson = session.lesson;
     if (session.phase === 'intro') {
@@ -779,15 +805,15 @@
         '<p class="small">文型：' + esc(lesson.pattern) + ' ／ 目標：' + esc(lesson.canDo_ja) + '</p>';
       html += '<h3 class="block-title">新しい専門用語</h3><table class="word-table">' +
         lesson.newTerms.map(function (t) {
-          return '<tr><td>' + esc(t.en) + '</td><td>' + esc(t.ja) + '<br><span class="small">' + esc(t.note_ja || '') + '</span></td></tr>';
+          return '<tr><td>' + esc(t.en) + voice(t.en) + '</td><td>' + esc(t.ja) + '<br><span class="small">' + esc(t.note_ja || '') + '</span></td></tr>';
         }).join('') + '</table>';
       html += '<h3 class="block-title">新しい語（' + lesson.newWords.length + '語）</h3><table class="word-table">' +
         lesson.newWords.map(function (w) {
-          return '<tr><td>' + esc(w.en) + '</td><td>' + esc(w.ja) + '</td></tr>';
+          return '<tr><td>' + esc(w.en) + voice(w.en) + '</td><td>' + esc(w.ja) + '</td></tr>';
         }).join('') + '</table>';
       html += '<h3 class="block-title">例文</h3>' +
         lesson.sentences.map(function (s) {
-          return '<div class="sentence"><div class="en">' + esc(s.en) + '</div><div class="ja">' + esc(s.ja) + '</div></div>';
+          return '<div class="sentence"><div class="en">' + esc(s.en) + voice(s.en) + '</div><div class="ja">' + esc(s.ja) + '</div></div>';
         }).join('');
       html += '<div class="btn-row"><button class="btn" id="lesson-start">演習をはじめる（' + lesson.exercises.length + '問）</button>' +
         '<button class="btn ghost" id="lesson-back">もどる</button></div>';
@@ -811,7 +837,7 @@
 
     if (ex.type === 'multiple_choice' || ex.type === 'fill_blank') {
       var q = ex.question_en || ex.sentence_en;
-      html += '<p class="question-en">' + esc(q) + '</p><div class="options">' +
+      html += '<p class="question-en">' + esc(q) + voice(String(q || '').replace(/_{2,}/g, ' blank ')) + '</p><div class="options">' +
         ex.options.map(function (o, i) {
           return '<button class="option" data-opt="' + i + '">' + esc(o) + '</button>';
         }).join('') + '</div>';
@@ -956,10 +982,12 @@
     if (cl.template_en && clEn.indexOf('{') === -1) {
       html += '<h3 class="block-title">あなたのチャートに接続する一文</h3>' +
         '<div class="card"><div class="today-en"><p>' + esc(clEn) + '</p></div>' +
-        '<div class="today-ja">' + esc(clJa || '') + '</div>' +
+        '<div class="today-ja">' + esc(clJa || '') + '</div>' + voice(clEn) +
         (cl.note_ja ? '<p class="small">' + esc(cl.note_ja) + '</p>' : '') + '</div>';
     }
-    html += '<div class="btn-row"><button class="btn" id="done-home">HOME へ</button>' +
+    html += '<p class="sr-rank">' + esc(window.StarExtras.rank(mastered().words.length)) + '</p>' +
+      (unitsData.length === 12 ? shareCard(progressShare(), '学習成果をシェア') : '') +
+      '<div class="btn-row"><button class="btn" id="done-home">HOME へ</button>' +
       (selfBirth() ? '<button class="btn ghost" id="done-chart">チャートを見る</button>' : '') + '</div>';
     el.innerHTML = html;
     $('done-home').addEventListener('click', function () { session = null; showView('home'); });
