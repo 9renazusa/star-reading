@@ -107,7 +107,7 @@
     font(ctx,52,true);var enLines=wrap(ctx,en,W-margin*2);
     font(ctx,35,false);var jaLines=wrap(ctx,ja,W-margin*2);
     font(ctx,32,false);var titleLines=title?wrap(ctx,title,W-margin*2):[];
-    var H=progress?1080:Math.max(1080,450+titleLines.length*47+enLines.length*72+jaLines.length*53);
+    var H=progress?1080:Math.max(1080,540+titleLines.length*47+enLines.length*72+jaLines.length*53);
     canvas.height=H;ctx=canvas.getContext('2d');
     var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#101426');g.addColorStop(1,today?'#34385e':progress?'#222f3b':'#392b48');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -165,11 +165,14 @@
     var actions=add('div',dialog,undefined,'sr-actions');
     var status=add('p',dialog,'','small');status.setAttribute('role','status');
     var ta=add('textarea',dialog,undefined,'sr-post');ta.value=post;ta.readOnly=true;ta.rows=5;ta.setAttribute('aria-label','投稿文');
-    var canFile=false;
-    try{canFile=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+    var canFile=false, canBoth=false;
+    try{
+      canFile=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));
+      canBoth=canFile&&navigator.canShare({files:[file],text:post});
+    }catch(e){}
     if(canFile)button(actions,'画像を共有',function(){
       // File is prepared before the tap: preserve the browser user activation.
-      navigator.share({files:[file],text:post}).catch(function(e){
+      navigator.share(canBoth?{files:[file],text:post}:{files:[file]}).catch(function(e){
         if(e.name!=='AbortError')status.textContent='共有できませんでした。画像保存と投稿文コピーをお試しください。';
       });
     });
@@ -182,7 +185,11 @@
       function fallback(){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);try{if(document.execCommand('copy')){status.textContent='コピーしました。';return;}}catch(e){}status.textContent='選択した文章を長押ししてコピーしてください。';}
       if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(post).then(function(){status.textContent='コピーしました。';},fallback);}else fallback();
     });
-    var x=add('a',actions,'X投稿画面','sr-share');x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(post);x.target='_blank';x.rel='noopener noreferrer';
+    var x=add('a',actions,'X投稿画面','sr-share');
+    // Keep the default X caption short; full bilingual text remains copyable.
+    var shortPost=data.kind==='progress'?'占星術で英語を学習中！ '+data.words+' / '+data.total+' WORDS — '+rank(data.words):
+      data.kind==='today'?'今日の星の言葉を英語で読みました。':'自分の星を英語で読みました。';
+    x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shortPost+'\n英語で読む、自分の星。\n'+APP_URL+'\n#STARREADING #占星術 #英語学習');x.target='_blank';x.rel='noopener noreferrer';
     x.addEventListener('click',function(){status.textContent='Xで保存済みの画像を添付してください。';});
     if(typeof dialog.showModal==='function'){dialog.showModal();}else{dialog.setAttribute('open','');dialog.classList.add('sr-dialog-fallback');}
   }
