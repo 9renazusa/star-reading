@@ -19,3 +19,17 @@
 .site-footer .sr-creator { line-height:1.8; }
 .site-footer .sr-creator a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
 .site-footer .sr-creator a:hover, .site-footer .sr-creator a:focus-visible { color:var(--ink); }
+
+/* Daily learning, practice and backup */
+.main-nav { flex-wrap:wrap; }
+.main-nav button { flex:1 1 22%; letter-spacing:.09em; }
+@media(min-width:600px){.main-nav button{flex:1 1 auto;}}
+.sr-streak { font-size:20px; }
+.sr-week { display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0;text-align:center; }
+.sr-week span { border:1px solid #ddd;padding:4px 0;font-size:12px; }
+.sr-week span.done { background:#171629;color:#fff;border-color:#171629; }
+.sr-mission { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #ddd;padding:9px 0;font-size:14px; }
+#view-backup input[type=file] { display:block;width:100%;max-width:100%;margin:10px 0;font:inherit; }
+#view-backup button[hidden] { display:none; }
+#view-practice button:disabled { opacity:.45;cursor:default; }
+#view-practice details { margin-top:8px;font-size:13px;color:#555; }

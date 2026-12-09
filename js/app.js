@@ -38,15 +38,21 @@
    * existing user's data carries over untouched.
    */
 
+  var Learning = window.StarLearning;
+  function normalizeWithLearning(raw) {
+    var s = Core.normalizeState(raw);
+    s.learning = Learning.normalize(raw && raw.learning, s.lineDate);
+    return s;
+  }
   function defaultState() {
-    return Core.normalizeState(null);
+    return normalizeWithLearning(null);
   }
   function loadState() {
     try {
       var raw = localStorage.getItem(LS_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && typeof s === 'object') return Core.normalizeState(s);
+        if (s && typeof s === 'object') return normalizeWithLearning(s);
       }
     } catch (e) { /* fall through */ }
     return defaultState();
@@ -126,7 +132,7 @@
 
   /* ---------------- navigation ---------------- */
 
-  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson'];
+  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'practice', 'backup'];
   function showView(name) {
     window.StarExtras.stop();
     currentView = name;
@@ -139,6 +145,8 @@
     if (name === 'profile') renderProfile();
     if (name === 'today') renderToday();
     if (name === 'words') renderWords();
+    if (name === 'practice') renderPractice();
+    if (name === 'backup') renderBackup();
     renderStatus();
     window.scrollTo(0, 0);
   }
@@ -195,6 +203,7 @@
       '<p class="sr-rank">' + esc(window.StarExtras.rank(ms.words.length)) + '</p>' +
       (unitsData.length === 12 ? shareCard(progressShare(), '学習成果をシェア') : '') + '</div>';
 
+    html += Learning.dashboard(state.learning, todayStr(), !!selfBirth(), Object.keys(state.completed).some(function(k){return state.completed[k];}));
     if (selfBirth() && selfChart()) {
       var moonToday = SC.signOf(SC.planetLongitudes(new Date()).Moon);
       html += '<div class="card"><p class="card-label">TODAY\u2019S LINE</p>' +
@@ -256,6 +265,7 @@
     });
 
     el.innerHTML = html;
+    Learning.bindDashboard(el, function(v){ showView(v); });
     var bs = $('home-setup'); if (bs) bs.addEventListener('click', function () { setupTargetId = 'self'; showView('setup'); });
     var bt = $('home-today'); if (bt) bt.addEventListener('click', function () { showView('today'); });
     var bp = $('home-profile'); if (bp) bp.addEventListener('click', function () { showView('profile'); });
@@ -722,7 +732,7 @@
         if (correct) {
           var gain = 0;
           if (state.lineDate !== todayStr()) {
-            gain = 5; state.xp += 5; state.lineDate = todayStr(); saveState(); renderStatus();
+            gain = 5; state.xp += 5; state.lineDate = todayStr(); Learning.record(state.learning, 'today', todayStr()); saveState(); renderStatus();
           }
           fb.innerHTML = '<div class="feedback"><div class="verdict">CORRECT' + (gain ? ' +' + gain + ' XP' : '') + '</div>' +
             esc(line.quiz.explanation_ja) + '</div>';
@@ -959,6 +969,7 @@
     if (!session.queue.length) {
       state.xp += session.xp;
       state.completed[session.lesson.id] = true;
+      Learning.record(state.learning, 'lesson', todayStr());
       saveState();
       session.phase = 'complete';
     }
@@ -1000,6 +1011,40 @@
     });
   }
 
+  /* ---------------- v1.3 practice and v1.4 backup ---------------- */
+  var practice = null;
+  function renderPractice() {
+    var el = $('view-practice');
+    Learning.renderPractice(el, {
+      units: unitsData, completed: state.completed, learning: state.learning,
+      loaded: unitsData.length === 12, session: practice,
+      setSession: function(v){ practice = v; },
+      finish: function(result){
+        Learning.applyPractice(state.learning, result, todayStr());
+        saveState();
+        renderStatus();
+      },
+      back: function(){ practice = null; showView('home'); }
+    });
+  }
+  function renderBackup() {
+    Learning.renderBackup($('view-backup'), {
+      getState:function(){return state;},
+      restore:function(raw){
+        var next = normalizeWithLearning(raw);
+        // Save a recovery copy first; no in-memory changes if storage fails.
+        localStorage.setItem(LS_KEY + '-before-restore', JSON.stringify(state));
+        localStorage.setItem(LS_KEY, JSON.stringify(next));
+        state = next; chartById = {}; session = null; practice = null; setupTargetId = 'self';
+        showView('home');
+      },
+      recovery:function(){return localStorage.getItem(LS_KEY + '-before-restore');}
+    });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && currentView === 'home') renderHome();
+  });
+
   /* ---------------- init ---------------- */
 
   $('main-nav').querySelectorAll('button').forEach(function (btn) {
@@ -1021,6 +1066,7 @@
           unitsData.sort(function (a, b) { return a.unit.order - b.unit.order; });
           renderHome(); renderStatus();
           if (currentView === 'today') renderToday();
+          if (currentView === 'practice' && !practice) renderPractice();
         })
         .catch(function () { /* that unit stays unavailable; home shows what loaded */ });
     })('unit' + un);

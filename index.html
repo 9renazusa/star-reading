@@ -24,6 +24,8 @@
     <button type="button" data-view="today">TODAY</button>
     <button type="button" data-view="words">WORDS</button>
     <button type="button" data-view="setup">BIRTH DATA</button>
+    <button type="button" data-view="practice">PRACTICE</button>
+    <button type="button" data-view="backup">DATA</button>
   </nav>
   <div class="status-bar" id="status-bar"></div>
   <div class="sr-audio-tools" id="sr-audio-tools" hidden>
@@ -42,12 +44,14 @@
   <section id="view-today" class="view" hidden></section>
   <section id="view-words" class="view" hidden></section>
   <section id="view-lesson" class="view" hidden></section>
+  <section id="view-practice" class="view" hidden></section>
+  <section id="view-backup" class="view" hidden></section>
 </main>
 
 <footer class="site-footer">
   <p>出生データはこのブラウザの中（localStorage）にだけ保存され、外部に送信されることはありません。</p>
   <p class="sr-creator">開発・監修：九蓮梓 <span aria-hidden="true">｜</span> <a href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">個人鑑定・ご相談（mond）↗</a></p>
-  <p><a href="privacy.html">Privacy Policy</a> ／ v1.1.1</p>
+  <p><a href="privacy.html">Privacy Policy</a> ／ v1.4</p>
   <p class="credit">Planet positions: Astronomy Engine (MIT License, © Don Cross). Houses: Placidus, self-implemented.</p>
 </footer>
 
@@ -55,6 +59,7 @@
 <script src="js/chart.js"></script>
 <script src="js/core.js"></script>
 <script src="js/extras.js"></script>
+<script src="js/learning.js"></script>
 <script src="js/app.js"></script>
 <script src="./pwa.js" defer></script>
 </body>

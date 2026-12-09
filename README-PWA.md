@@ -15,3 +15,9 @@
 - CHART と本人の PROFILE、TODAY、HOME とレッスン完了画面から PNG シェア。プレビューで確認してから共有、保存、投稿文コピー。画像添付が非対応の場合は保存してSNSで添付。
 - 既存の localStorage キーと保存形式は変更していません。
 - 端末の音声・共有対応に依存するため、iPhone PWA と Android / PC で実機確認してください。
+
+## v1.4 (includes v1.2 and v1.3)
+- HOME: daily missions, local-calendar streak and recent 7 days. No fabricated historical activity.
+- PRACTICE: completed lessons only; vocabulary and listening, up to five questions, prioritizes mistakes; no repeated XP or vocabulary credit.
+- DATA: versioned JSON export/import, validation and preview, explicit replace confirmation, one local pre-restore recovery copy. Keep backups private; no cloud sync.
+- Existing storage key is unchanged. Learning history is an optional field in the same saved state.
