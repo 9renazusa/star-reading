@@ -16,7 +16,7 @@
   function voiceButton(text) {
     if (!available || !String(text || '').trim()) return '';
     return ' <button type="button" class="sr-voice" data-sr-say="' + esc(text) +
-      '" aria-label="英文を読み上げる" aria-pressed="false" title="英文を読み上げる">🔊</button>';
+      '" aria-label="英文を読み上げる" aria-pressed="false" title="英文を読み上げる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>';
   }
   function shareButton(data,label) {
     return ' <button type="button" class="sr-share" data-sr-share="' + esc(JSON.stringify(data)) +
@@ -109,10 +109,11 @@
     font(ctx,32,false);var titleLines=title?wrap(ctx,title,W-margin*2):[];
     var H=progress?1080:Math.max(1080,540+titleLines.length*47+enLines.length*72+jaLines.length*53);
     canvas.height=H;ctx=canvas.getContext('2d');
-    var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#101426');g.addColorStop(1,today?'#34385e':progress?'#222f3b':'#392b48');
+    var g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0b1220');g.addColorStop(1,today?'#1b2b47':progress?'#152a35':'#20263d');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
     for(var i=0;i<100;i++){ctx.globalAlpha=.22+(i%5)*.08;ctx.fillStyle='#eadbb2';ctx.beginPath();ctx.arc(35+i*137%(W-70),35+i*199%(H-70),i%9===0?3:1.4,0,Math.PI*2);ctx.fill();}
     ctx.globalAlpha=1;ctx.strokeStyle='#bba06a';ctx.lineWidth=2;ctx.strokeRect(38,38,W-76,H-76);
+    ctx.lineWidth=1;ctx.strokeRect(49,49,W-98,H-98);
     centered(ctx,'S T A R   R E A D I N G',W/2,92,29,'#d9c18e');
     centered(ctx,progress?'MY LEARNING JOURNEY':today?"TODAY’S LINE":'MY STARS',W/2,155,36,'#e8dbba');
     if(progress){

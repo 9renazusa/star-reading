@@ -139,7 +139,11 @@
     currentView = name;
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
-    nav.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
+    nav.forEach(function (b) {
+      var active = b.getAttribute('data-view') === (name === 'lesson' ? 'home' : name);
+      b.classList.toggle('active', active);
+      if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
     if (name === 'home') renderHome();
     if (name === 'setup') renderSetup();
     if (name === 'chart') renderChart();
@@ -154,7 +158,7 @@
   function renderStatus() {
     var ms = mastered();
     $('status-bar').innerHTML =
-      '<span>XP <b>' + state.xp + '</b></span>' +
+      '<span><span class="sr-status-mark" aria-hidden="true">✦</span> XP <b>' + state.xp + '</b></span>' +
       '<span>WORDS <b>' + ms.words.length + '</b> / ' + Core.TOTAL_GENERAL_WORDS + '</span>';
   }
 
@@ -621,7 +625,15 @@
         '太陽・月・水星・金星・火星の文は、時刻がなくても読めます。</div>';
     }
 
-    html += '<div class="card"><p class="card-label">PROFILE — プロフィール一文</p>' +
+    html += '<div class="card sr-reading-hero"><p class="card-label">MY STARS — 星の配置</p>' +
+      ['Sun', 'Moon'].map(function (planet) {
+        var sign = pChart.planets[planet].sign;
+        var en = 'My ' + planet + ' is in ' + sign.en + '.';
+        return '<div class="sr-star-placement"><span class="sr-planet-mark" aria-hidden="true">' + (planet === 'Sun' ? '☉' : '☾') + '</span>' +
+          '<div class="sr-placement-copy"><div lang="en">' + esc(en) + '</div><div class="small">' +
+          PLANET_JA[planet] + '：' + esc(sign.ja) + '</div></div>' + voice(en) + '</div>';
+      }).join('') + '</div>';
+    html += '<div class="card sr-reading-card"><p class="card-label">PROFILE — プロフィール一文</p>' +
       '<div class="profile-line">' + esc(lang === 'en' ? profile.profileLine.en : profile.profileLine.ja) + '</div>' +
       '<p class="small">' + esc(lang === 'en' ? profile.profileLine.ja : profile.profileLine.en) + '</p>' +
       voice(profile.profileLine.en) +
@@ -631,10 +643,10 @@
       var label = PROFILE_LABELS[s.key] || { en: '', ja: '' };
       var main = lang === 'en' ? s.en : s.ja;
       var sub = lang === 'en' ? s.ja : s.en;
-      html += '<div class="profile-block"><p class="p-label">' +
+      html += '<div class="profile-block"><p class="p-label"><span class="sr-section-star" aria-hidden="true">✧</span> ' +
         esc(s.planet.toUpperCase()) + ' IN ' + esc(s.signEn.toUpperCase()) + ' — ' + esc(label.en) + '／' + esc(label.ja) + '</p>' +
-        '<div class="p-main">' + esc(main) + '</div>' +
-        '<div class="p-sub">' + esc(sub) + '</div>' + voice(s.en) +
+        '<div class="p-main" lang="' + lang + '">' + esc(main) + '</div>' +
+        '<div class="p-sub" lang="' + (lang === 'en' ? 'ja' : 'en') + '">' + esc(sub) + '</div>' + voice(s.en) +
         (p.id === selfProfile().id ? shareCard({kind:'stars', title:s.planet.toUpperCase() + ' IN ' + s.signEn.toUpperCase(),
           en:s.en, ja:s.ja}, 'この星をシェア') : '') + '</div>';
     });
@@ -708,14 +720,15 @@
     var html = '<h2 class="view-title">Today\u2019s Line</h2>';
     html += '<p class="small">' + now.getFullYear() + '/' + (now.getMonth() + 1) + '/' + now.getDate() +
       ' — 今日の月は ' + esc(moonToday.ja) + '（' + esc(moonToday.en) + '）にあります。</p>';
-    html += '<div class="card"><p class="card-label">TODAY\u2019S LINE</p><div class="today-en">' +
+    html += '<div class="card sr-today-hero"><p class="card-label">TODAY\u2019S LINE</p>' +
+      '<div class="sr-moon-medallion" aria-hidden="true">☾</div><div class="today-en" lang="en">' +
       line.lines_en.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') + '</div>' +
       '<div class="today-ja">' + esc(line.ja_summary) + '</div>' + voice(line.lines_en.join(' ')) +
       shareCard({kind:'today', title:now.getFullYear() + '/' + (now.getMonth()+1) + '/' + now.getDate(),
         en:line.lines_en.join('\n'), ja:line.ja_summary}, '今日の一文をシェア') +
       '<p class="small">※ 傾向を読むための練習文です。未来を断定するものではありません。</p></div>';
 
-    html += '<h3 class="block-title">読み取りチェック</h3>' +
+    html += '<h3 class="block-title">読み取りチェック — DAILY QUIZ</h3>' +
       '<p class="prompt-ja">' + esc(line.quiz.prompt_ja) + '</p><div class="options">' +
       line.quiz.options.map(function (o, i) {
         return '<button class="option" data-opt="' + i + '">' + esc(o) + '</button>';
