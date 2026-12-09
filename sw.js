@@ -1,0 +1,45 @@
+// Bump VERSION for every change to cached assets.
+const VERSION = 'v1';
+const BASE = self.registration.scope;
+const PREFIX = 'star-reading-pwa-' + BASE + '-';
+const CACHE = PREFIX + VERSION;
+const FILES = [
+  './', './index.html', './privacy.html',
+  './css/style.css', './js/app.js', './js/core.js', './js/chart.js',
+  './vendor/astronomy-engine.js', './vendor/LICENSE-astronomy-engine.txt',
+  './data/glossary.json', './data/readings-core.json',
+  './data/readings-profile.json', './data/todays-line.json',
+  ...Array.from({length: 12}, (_, i) => './data/unit' + (i + 1) + '.json'),
+  './manifest.webmanifest', './pwa.js', './icons/icon-192.png',
+  './icons/icon-512.png', './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
+];
+const URLS = FILES.map(path => new URL(path, BASE).href);
+const KNOWN = new Set(URLS);
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(URLS.map(url => new Request(url, {cache: 'reload'})));
+  })());
+  // Do not interrupt an active lesson with skipWaiting().
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || !url.href.startsWith(BASE)) return;
+  if (req.mode === 'navigate') { url.search = ''; url.hash = ''; }
+  if (!KNOWN.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    return (await cache.match(url.href)) || fetch(req);
+  })());
+});
