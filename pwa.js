@@ -117,7 +117,9 @@
         if (applying && service.controller && service.controller !== originalController) finish();
         else if (service.controller && originalController && service.controller !== originalController) {
           pendingReload = true; render();
-        } else render(); // initial installation: never reload automatically
+        } else {
+          originalController = service.controller; render(); // initial installation: never reload automatically
+        }
       });
       originalController = service.controller;
       registration.addEventListener('updatefound', function () { watch(registration.installing); render(); });
