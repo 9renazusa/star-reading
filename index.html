@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/celestial.css">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#101827">
+<meta name="referrer" content="strict-origin">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="STAR READING">
@@ -41,6 +42,10 @@
     <button type="button" class="sr-share" id="sr-stop">停止</button>
     <span id="sr-audio-status" role="status"></span>
   </div>
+  <aside id="sr-analytics-consent" class="sr-consent" hidden aria-label="アクセス解析の選択">
+    <p><strong>アプリ改善のための利用状況の計測（任意）</strong><br>Google Analyticsを利用します。出生情報・氏名・鑑定文は送信しません。<a href="privacy.html">詳細</a></p>
+    <div class="sr-consent-actions"><button type="button" class="btn ghost" id="sr-analytics-yes">許可する</button><button type="button" class="btn ghost" id="sr-analytics-no">許可しない</button></div>
+  </aside>
 </header>
 
 <main>
@@ -59,8 +64,9 @@
 
 <footer class="site-footer">
   <p>出生データはこのブラウザの中（localStorage）にだけ保存され、外部に送信されることはありません。</p>
-  <p class="sr-creator">開発・監修：九蓮梓 <span aria-hidden="true">｜</span> <a href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">個人鑑定・ご相談（mond）↗</a></p>
-  <p><a href="privacy.html">Privacy Policy</a> ／ v1.6</p>
+  <p class="sr-creator">開発・監修：九蓮梓 <span aria-hidden="true">｜</span> <a data-sr-mond href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">個人鑑定・ご相談（mond）↗</a></p>
+  <p><a href="privacy.html">Privacy Policy</a> ／ v1.7</p>
+  <p><button type="button" class="sr-share" id="sr-analytics-settings" hidden>アクセス解析の設定</button> <span id="sr-analytics-state" role="status"></span></p>
   <p id="sr-update-tools" hidden><button type="button" class="sr-share" id="sr-check-update">最新版を確認</button> <span id="sr-update-status" role="status" aria-live="polite"></span></p>
   <p class="credit">Planet positions: Astronomy Engine (MIT License, © Don Cross). Houses: Placidus, self-implemented.</p>
 </footer>
@@ -68,6 +74,7 @@
 <script src="vendor/astronomy-engine.js"></script>
 <script src="js/chart.js"></script>
 <script src="js/core.js"></script>
+<script src="js/analytics.js"></script>
 <script src="js/extras.js"></script>
 <script src="js/learning.js"></script>
 <script src="js/app.js"></script>

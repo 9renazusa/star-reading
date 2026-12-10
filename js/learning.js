@@ -81,7 +81,7 @@
     function again(){renderPractice(el,ctx);}
     function set(v){ctx.session=v;ctx.setSession(v);again();}
     function bind(id,fn){var b=el.querySelector('#'+id);if(b)b.addEventListener('click',fn);}
-    function start(mode){var x=makePractice(ctx.units,ctx.completed,ctx.learning,mode);if(x)set(x);}
+    function start(mode){var x=makePractice(ctx.units,ctx.completed,ctx.learning,mode);if(x){set(x);window.StarAnalytics.practice('practice_start',mode);}}
     if(!s){
       var count=pool(ctx.units,ctx.completed,'review').length;
       var available=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);

@@ -145,6 +145,7 @@
     if (name !== 'setup') setupForLesson = false;
     window.StarExtras.stop();
     currentView = name;
+    window.StarAnalytics.view(name);
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
     nav.forEach(function (b) {
@@ -800,7 +801,7 @@
         if (correct) {
           var gain = 0;
           if (state.lineDate !== todayStr()) {
-            gain = 5; state.xp += 5; state.lineDate = todayStr(); Learning.record(state.learning, 'today', todayStr()); saveState(); renderStatus();
+            gain = 5; state.xp += 5; state.lineDate = todayStr(); Learning.record(state.learning, 'today', todayStr()); saveState(); renderStatus(); window.StarAnalytics.today();
           }
           fb.innerHTML = '<div class="feedback"><div class="verdict">CORRECT' + (gain ? ' +' + gain + ' XP' : '') + '</div>' +
             esc(line.quiz.explanation_ja) + '</div>';
@@ -865,6 +866,7 @@
       poolTiles: null
     };
     showView('lesson');
+    window.StarAnalytics.lesson('lesson_start',session.unitOrder,lesson.order);
     renderLesson();
   }
 
@@ -897,7 +899,7 @@
       html += '<div class="btn-row"><button class="btn" id="lesson-start">演習をはじめる（' + lesson.exercises.length + '問）</button>' +
         '<button class="btn ghost" id="lesson-back">もどる</button></div>';
       el.innerHTML = html;
-      function beginQuiz() { session.phase = 'quiz'; renderLesson(); window.scrollTo(0,0); }
+      function beginQuiz() { session.phase = 'quiz'; window.StarAnalytics.lesson('exercise_start',session.unitOrder,lesson.order); renderLesson(); window.scrollTo(0,0); }
       $('lesson-start').addEventListener('click', beginQuiz);
       $('lesson-start-top').addEventListener('click', beginQuiz);
       $('lesson-back').addEventListener('click', function () { session = null; showView('curriculum'); });
@@ -1043,6 +1045,7 @@
       Learning.record(state.learning, 'lesson', todayStr());
       saveState();
       session.phase = 'complete';
+      window.StarAnalytics.lesson('lesson_complete',session.unitOrder,session.lesson.order);
     }
     renderLesson();
     renderStatus();
@@ -1098,6 +1101,7 @@
       setSession: function(v){ practice = v; },
       finish: function(result){
         Learning.applyPractice(state.learning, result, todayStr());
+        if(practice)window.StarAnalytics.practice('practice_complete',practice.mode);
         saveState();
         renderStatus();
       },

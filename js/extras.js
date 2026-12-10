@@ -153,6 +153,7 @@
       canvas=makeCard(data);png=canvas.toDataURL('image/png');
       if(window.File){var bytes=atob(png.split(',')[1]), arr=new Uint8Array(bytes.length);for(var i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);file=new File([arr],'star-reading-'+data.kind+'.png',{type:'image/png'});}
     }catch(e){window.alert('画像を作成できませんでした。');return;}
+    window.StarAnalytics.share('share_open',data.kind);
     var post=postText(data);
     var dialog=add('dialog',document.body,undefined,'sr-dialog');overlay=dialog;
     dialog.setAttribute('aria-label','シェアカードのプレビュー');
@@ -173,16 +174,19 @@
     }catch(e){}
     if(canFile)button(actions,'画像を共有',function(){
       // File is prepared before the tap: preserve the browser user activation.
+      window.StarAnalytics.share('share_action',data.kind,'native');
       navigator.share(canBoth?{files:[file],text:post}:{files:[file]}).catch(function(e){
         if(e.name!=='AbortError')status.textContent='共有できませんでした。画像保存と投稿文コピーをお試しください。';
       });
     });
     else if(navigator.share)button(actions,'投稿文を共有',function(){
+      window.StarAnalytics.share('share_action',data.kind,'native');
       navigator.share({text:post}).catch(function(e){if(e.name!=='AbortError')status.textContent='投稿文コピーをお試しください。';});
     });
     var save=add('a',actions,'画像保存','sr-share');save.href=png;save.download='star-reading-'+data.kind+'.png';
-    save.addEventListener('click',function(){status.textContent='保存できない場合は、プレビュー画像を長押しして写真に保存してください。';});
+    save.addEventListener('click',function(){window.StarAnalytics.share('share_action',data.kind,'save');status.textContent='保存できない場合は、プレビュー画像を長押しして写真に保存してください。';});
     button(actions,'投稿文をコピー',function(){
+      window.StarAnalytics.share('share_action',data.kind,'copy');
       function fallback(){ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);try{if(document.execCommand('copy')){status.textContent='コピーしました。';return;}}catch(e){}status.textContent='選択した文章を長押ししてコピーしてください。';}
       if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(post).then(function(){status.textContent='コピーしました。';},fallback);}else fallback();
     });
@@ -191,7 +195,7 @@
     var shortPost=data.kind==='progress'?'占星術で英語を学習中！ '+data.words+' / '+data.total+' WORDS — '+rank(data.words):
       data.kind==='today'?'今日の星の言葉を英語で読みました。':'自分の星を英語で読みました。';
     x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shortPost+'\n英語で読む、自分の星。\n'+APP_URL+'\n#STARREADING #占星術 #英語学習');x.target='_blank';x.rel='noopener noreferrer';
-    x.addEventListener('click',function(){status.textContent='Xで保存済みの画像を添付してください。';});
+    x.addEventListener('click',function(){window.StarAnalytics.share('share_action',data.kind,'x');status.textContent='Xで保存済みの画像を添付してください。';});
     if(typeof dialog.showModal==='function'){dialog.showModal();}else{dialog.setAttribute('open','');dialog.classList.add('sr-dialog-fallback');}
   }
   function init(){

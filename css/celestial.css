@@ -212,3 +212,9 @@ input[type=checkbox] { accent-color:var(--sr-gold); }
   .sr-audio-tools .sr-share { min-height:36px; }
   .sr-next-lesson { padding:15px; }
 }
+
+/* v1.7 — non-blocking, equal-weight opt-in controls */
+.sr-consent {text-align:left;border:1px solid var(--hair);border-radius:10px;padding:9px 11px;margin:10px 0 0;background:var(--sr-panel);font-size:12px;line-height:1.5;}
+.sr-consent p {margin:0 0 7px;}
+.sr-consent-actions {display:flex;gap:8px;}
+.sr-consent-actions .btn {flex:1 1 0;min-width:0;min-height:44px;padding:7px 5px;font-size:13px;}
