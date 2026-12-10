@@ -1,5 +1,5 @@
 // Bump VERSION for every change to cached assets.
-const VERSION = 'v1.7';
+const VERSION = 'v1.8';
 const BASE = self.registration.scope;
 const PREFIX = 'star-reading-pwa-' + BASE + '-';
 const CACHE = PREFIX + VERSION;

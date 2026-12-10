@@ -297,7 +297,18 @@
     el.innerHTML='<h2 class="view-title">MORE — その他の機能</h2><div class="sr-more-list">'+items.map(function(x){
       return '<button type="button" class="sr-more-item" data-more="'+x[0]+'"><span class="sr-more-icon" aria-hidden="true">'+x[1]+'</span>'+
         '<span class="sr-more-copy"><b>'+x[2]+'</b><span class="small">'+x[3]+'</span></span><span aria-hidden="true">›</span></button>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'+
+      '<section class="card sr-support-card" aria-labelledby="sr-support-title">'+
+      '<div class="sr-support-mark" aria-hidden="true">✧</div><p class="card-label">FOUNDING SUPPORTER 2026</p>'+
+      '<h3 id="sr-support-title">このアプリを応援する</h3>'+
+      '<p>STAR READINGは無料で利用できます。今後の開発を応援してくださる方へ、noteに創設サポーターの記事をご用意しました。</p>'+
+      '<a class="btn sr-support-link" data-sr-support="more" href="https://note.com/9ren_azusa/n/n6ae0c56e6c1a" target="_blank" rel="noopener noreferrer">創設サポーターになる（500円・note） ↗</a>'+
+      '<p class="small">応援は任意です。購入しなくても学習機能は変わりません。</p></section>'+
+      '<section class="card sr-feedback-card" aria-labelledby="sr-feedback-title"><p class="card-label">FEEDBACK</p>'+
+      '<h3 id="sr-feedback-title">ご意見・ご要望・不具合報告</h3>'+
+      '<p>操作に迷ったところ、教材の難易度、追加してほしい機能など、お気軽にお聞かせください。</p>'+
+      '<a class="btn ghost sr-feedback-link" data-sr-feedback="more" href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">mondで意見を送る ↗</a>'+
+      '<p class="small">非公開の質問をご利用ください。端末・ブラウザ・アプリのバージョンと、困った操作を添えていただけると助かります。出生情報などの個人情報は不要です。</p></section>';
     el.querySelectorAll('[data-more]').forEach(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-more'));});});
   }
 
