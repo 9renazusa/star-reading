@@ -870,6 +870,7 @@
       phase: 'intro',
       queue: lesson.exercises.map(function (_, i) { return i; }),
       attempts: {},
+      optionOrders: {},
       xp: 0,
       doneCount: 0,
       selected: null,
@@ -931,9 +932,19 @@
 
     if (ex.type === 'multiple_choice' || ex.type === 'fill_blank') {
       var q = ex.question_en || ex.sentence_en;
+      var exerciseIndex = session.queue[0];
+      var order = session.optionOrders[exerciseIndex];
+      if (!order) {
+        order = ex.options.map(function (_, i) { return i; });
+        for (var pos = order.length - 1; pos > 0; pos--) {
+          var swap = Math.floor(Math.random() * (pos + 1));
+          var index = order[pos]; order[pos] = order[swap]; order[swap] = index;
+        }
+        session.optionOrders[exerciseIndex] = order;
+      }
       html += '<p class="question-en">' + esc(q) + voice(String(q || '').replace(/_{2,}/g, ' blank ')) + '</p><div class="options">' +
-        ex.options.map(function (o, i) {
-          return '<button class="option" data-opt="' + i + '">' + esc(o) + '</button>';
+        order.map(function (i) {
+          return '<button class="option" data-opt="' + i + '">' + esc(ex.options[i]) + '</button>';
         }).join('') + '</div>';
     } else if (ex.type === 'reorder') {
       if (!session.poolTiles) {
