@@ -1155,7 +1155,7 @@
         if(Challenge.doneDay(state.challenge,i))window.StarAnalytics.challenge('challenge_day_complete',i+1);
         if(Challenge.count(state.challenge)===10)window.StarAnalytics.challenge('challenge_complete');
         window.StarExtras.stop();renderChallenge();
-        var completed=el.querySelector('[data-ch-planet="'+p+'"]');
+        var completed=Challenge.count(state.challenge)===10?el.querySelector('#ch-story'):el.querySelector('[data-ch-planet="'+p+'"]');
         if(completed)completed.scrollIntoView({block:'start'});
       },
       include:function(p,on){

@@ -34,7 +34,7 @@
  function dayFor(p){return DAYS.findIndex(function(d){return d.ps.includes(p);});}
  function validDate(d){return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;}
  function normalize(raw){var out={done:{}};if(raw&&raw.done&&typeof raw.done==='object')PLANETS.forEach(function(p){var r=raw.done[p];if(r&&validDate(r.date)&&typeof r.include==='boolean')out.done[p]={date:r.date,include:r.include};});return out;}
- function validate(raw){if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.done||typeof raw.done!=='object'||Array.isArray(raw.done))return false;return Object.keys(raw).every(function(k){var r=raw.done[k];return PLANETS.includes(k)&&r&&validDate(r.date)&&typeof r.include==='boolean';});}
+ function validate(raw){if(!raw||typeof raw!=='object'||Array.isArray(raw)||!raw.done||typeof raw.done!=='object'||Array.isArray(raw.done))return false;return Object.keys(raw.done).every(function(k){var r=raw.done[k];return PLANETS.includes(k)&&r&&validDate(r.date)&&typeof r.include==='boolean';});}
  function count(state){return PLANETS.filter(function(p){return !!state.done[p];}).length;}
  function doneDay(state,i){return DAYS[i].ps.every(function(p){return !!state.done[p];});}
  function next(state,now){var n=available(now);for(var i=0;i<n;i++)if(!doneDay(state,i))return i;return n?Math.min(n-1,7):0;}
