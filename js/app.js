@@ -39,9 +39,12 @@
    */
 
   var Learning = window.StarLearning;
+  var Challenge = window.StarChallenge;
+  var challengeDay = null, setupForChallenge = false;
   function normalizeWithLearning(raw) {
     var s = Core.normalizeState(raw);
     s.learning = Learning.normalize(raw && raw.learning, s.lineDate);
+    s.challenge = Challenge.normalize(raw && raw.challenge);
     if (Learning.dateKey(s.lineDate)) s.lineDate = Learning.dateKey(s.lineDate).split('-').map(Number).join('-');
     return s;
   }
@@ -133,7 +136,7 @@
 
   /* ---------------- navigation ---------------- */
 
-  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'curriculum', 'practice', 'backup', 'more'];
+  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'curriculum', 'practice', 'backup', 'more', 'challenge'];
   var unitRequestsLeft = 12;
   var setupForLesson = false;
   function showView(name) {
@@ -142,20 +145,21 @@
       if (!window.confirm('このレッスンの途中経過は保存されません。移動しますか？')) return;
       session = null;
     } else if (currentView === 'lesson' && name !== 'lesson') session = null;
-    if (name !== 'setup') setupForLesson = false;
+    if (name !== 'setup') { setupForLesson = false; setupForChallenge = false; }
     window.StarExtras.stop();
     currentView = name;
     window.StarAnalytics.view(name);
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
     nav.forEach(function (b) {
-      var tab = name === 'lesson' ? 'curriculum' :
+      var tab = name === 'challenge' ? 'home' : name === 'lesson' ? 'curriculum' :
         (['chart','profile','words','setup','backup'].indexOf(name) !== -1 ? 'more' : name);
       var active = b.getAttribute('data-view') === tab;
       b.classList.toggle('active', active);
       if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     if (name === 'home') renderHome();
+    if (name === 'challenge') renderChallenge();
     if (name === 'curriculum') renderCurriculum();
     if (name === 'more') renderMore();
     if (name === 'setup') renderSetup();
@@ -288,6 +292,7 @@
   function renderMore() {
     var el=$('view-more');
     var items=[
+      ['challenge','✧','星読み英語チャレンジ','MY STARS, MY STORY — 8日間・10天体'],
       ['profile','☉','自己鑑定','MY PROFILE — 日本語と英語で自分を読む'],
       ['chart','✧','ホロスコープ','CHART — 星の配置を確認する'],
       ['words','Aa','単語・用語集','WORDS — 覚えた語と占星術用語'],
@@ -315,7 +320,7 @@
   function renderHome() {
     var el = $('view-home');
     var ms = mastered();
-    var html = nextLessonHtml();
+    var html = Challenge.homeHtml(state.challenge) + nextLessonHtml();
 
     html += '<div class="card"><p class="card-label">YOUR PROGRESS</p>' +
       '<div class="big-number">' + ms.words.length + ' <small>/ 1,500 WORDS MASTERED</small></div>' +
@@ -346,6 +351,7 @@
     el.innerHTML = html;
     Learning.bindDashboard(el, function(v){ showView(v); });
     bindNextLesson();
+    $('home-challenge').addEventListener('click',function(){challengeDay=null;showView('challenge');window.StarAnalytics.challenge('challenge_open');});
     var bt = $('home-today'); if (bt) bt.addEventListener('click', function () { showView('today'); });
     var bp = $('home-profile'); if (bp) bp.addEventListener('click', function () { showView('profile'); });
     var bpp = $('home-people'); if (bpp) bpp.addEventListener('click', function () { showView('setup'); });
@@ -438,10 +444,10 @@
       '<div class="field"><label for="f-lon">経度（東経＋／西経−）</label><input type="number" id="f-lon" step="0.0001" min="-180" max="180" value="' + esc(b.lon) + '"></div>' +
       '<div class="field"><label for="f-tz">UTC時差（日本は9）</label><input type="number" id="f-tz" step="0.5" min="-14" max="14" value="' + esc(b.utcOffset) + '"></div>' +
       '</div>' +
-      '<div class="btn-row"><button type="submit" class="btn">' + (setupForLesson && isSelf ? '保存してレッスンへ' : '保存してチャートを見る') + '</button></div>' +
+      '<div class="btn-row"><button type="submit" class="btn">' + (setupForChallenge && isSelf ? '保存してチャレンジへ' : setupForLesson && isSelf ? '保存してレッスンへ' : '保存してチャートを見る') + '</button></div>' +
       '</form>';
 
-    if (selfBirth()) {
+    if (selfBirth() || Challenge.count(state.challenge)) {
       html += '<h3 class="block-title">データの削除</h3>' +
         '<div class="btn-row"><button type="button" class="btn ghost" id="del-birth">自分の出生データだけ削除</button>' +
         '<button type="button" class="btn ghost" id="del-all">全プロフィールと学習記録をすべて削除</button></div>';
@@ -536,7 +542,8 @@
       state.viewProfileId = profile.id;
       setupTargetId = profile.id;
       saveState();
-      if (setupForLesson && profile.relation === 'self') { setupForLesson = false; openNextLesson(); }
+      if (setupForChallenge && profile.relation === 'self') { setupForChallenge = false; showView('challenge'); }
+      else if (setupForLesson && profile.relation === 'self') { setupForLesson = false; openNextLesson(); }
       else showView('chart');
     });
     var db = $('del-birth');
@@ -1130,6 +1137,32 @@
       back: function(){ practice = null; showView('home'); }
     });
   }
+  function renderChallenge() {
+    if(challengeDay===null || challengeDay>=Challenge.available()) challengeDay=Challenge.next(state.challenge);
+    var el=$('view-challenge'), birth=selfBirth(), chart=null;
+    try{chart=selfChart();}catch(e){/* invalid or unavailable chart: offer setup */}
+    Challenge.render(el,{
+      state:state.challenge,day:challengeDay,chart:chart,unknown:!!(birth&&birth.timeUnknown),voice:voice,share:shareCard,
+      home:function(){showView('home');},
+      setup:function(){setupTargetId='self';setupForChallenge=true;setupForLesson=false;showView('setup');},
+      select:function(i){if(i>=0&&i<Challenge.available()){challengeDay=i;window.StarExtras.stop();renderChallenge();window.scrollTo(0,0);}},
+      finish:function(p,include){
+        var i=Challenge.dayFor(p);
+        if(!chart||i<0||i>=Challenge.available()||state.challenge.done[p])return;
+        state.challenge.done[p]={date:Challenge.jst(),include:!!include};
+        Learning.record(state.learning,'challenge',todayStr());saveState();
+        window.StarAnalytics.challenge('challenge_planet_complete',i+1);
+        if(Challenge.doneDay(state.challenge,i))window.StarAnalytics.challenge('challenge_day_complete',i+1);
+        if(Challenge.count(state.challenge)===10)window.StarAnalytics.challenge('challenge_complete');
+        window.StarExtras.stop();renderChallenge();
+        var completed=el.querySelector('[data-ch-planet="'+p+'"]');
+        if(completed)completed.scrollIntoView({block:'start'});
+      },
+      include:function(p,on){
+        if(state.challenge.done[p]){state.challenge.done[p].include=!!on;saveState();renderChallenge();}
+      }
+    });
+  }
   function renderBackup() {
     Learning.renderBackup($('view-backup'), {
       getState:function(){return state;},
@@ -1138,7 +1171,7 @@
         // Save a recovery copy first; no in-memory changes if storage fails.
         localStorage.setItem(LS_KEY + '-before-restore', JSON.stringify(state));
         localStorage.setItem(LS_KEY, JSON.stringify(next));
-        state = next; chartById = {}; session = null; practice = null; setupTargetId = 'self';
+        state = next; chartById = {}; session = null; practice = null; challengeDay=null; setupTargetId = 'self';
         showView('home');
       },
       recovery:function(){return localStorage.getItem(LS_KEY + '-before-restore');}
@@ -1146,6 +1179,7 @@
   }
   document.addEventListener('visibilitychange', function(){
     if (!document.hidden && currentView === 'home') renderHome();
+    // Preserve active quiz choices while the page is visible; dates are checked again on selection/completion.
   });
 
   // PWA update readiness: no writes to stored data here.

@@ -3,7 +3,7 @@
   'use strict';
   var ID='G-VZVR4TT4LT', KEY='star-reading-analytics-consent-v1', DISABLE='ga-disable-'+ID;
   var APP='https://9renazusa.github.io/star-reading/', allowed=location.origin==='https://9renazusa.github.io' && /^\/star-reading\/(?:index\.html)?$/.test(location.pathname);
-  var views=['home','curriculum','lesson','today','practice','more','chart','profile','words','setup','backup'];
+  var views=['home','curriculum','lesson','today','practice','more','chart','profile','words','setup','backup','challenge'];
   var current='home', choice=null, loading=false, ready=false, configured=false, measured=false;
   window[DISABLE]=true;
   function read(){try{var v=localStorage.getItem(KEY);return v==='yes'||v==='no'?v:null;}catch(e){return null;}}
@@ -114,7 +114,7 @@
     send(event,{sr_mode:mode});
   }
   function share(event,kind,action){
-    if(!['share_open','share_action'].includes(event)||!['stars','today','progress'].includes(kind))return;
+    if(!['share_open','share_action'].includes(event)||!['stars','today','progress','story'].includes(kind))return;
     var p={sr_share_kind:kind};
     if(event==='share_action'){
       if(!['native','save','copy','x'].includes(action))return;
@@ -145,6 +145,10 @@
   });
   window.addEventListener('storage',function(e){if(e.key===KEY||e.key===null)select(read(),false);});
   window.addEventListener('online',function(){if(choice==='yes'){start();firstView();}});
-  window.StarAnalytics={view:view,lesson:lesson,practice:practice,share:share,today:function(){send('today_complete',{});}};
+  function challenge(event,day){
+    if(event==='challenge_open'||event==='challenge_complete'){send(event,{});return;}
+    if(['challenge_planet_complete','challenge_day_complete'].includes(event)&&Number.isInteger(day)&&day>=1&&day<=8)send(event,{sr_challenge_day:String(day)});
+  }
+  window.StarAnalytics={view:view,lesson:lesson,practice:practice,share:share,challenge:challenge,today:function(){send('today_complete',{});}};
   ui();if(choice==='yes')start();else clearCookies();
 })();

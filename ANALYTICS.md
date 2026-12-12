@@ -31,3 +31,6 @@
 - https://9renazusa.github.io/star-reading/?utm_source=note&utm_medium=referral&utm_campaign=launch
 
 任意のURLパラメータ・参照元パスは独自計測に渡さない。Googleタグの標準収集、同意、広告設定は上記の管理側設定も必要。計測は本番URLのみ、同意前の通信なし、拒否時もアプリ機能は利用可。端末間で同意は同期しない。学習データのキーやバックアップに同意情報を混ぜない。過去のアクセスは遡及不可。オフライン時の独自イベントは蓄積しない。ブロッカー、同意率、Cookie制限により実人数とは一致しない。
+
+## v1.9 チャレンジ
+- `sr_screen_view` の `sr_screen=challenge`、`challenge_open`（HOME入口の操作）、`challenge_planet_complete`、`challenge_day_complete`（その日程の全惑星を初修了）、`challenge_complete`（10天体初修了）。日程イベントの `sr_challenge_day` は 1–8 の固定値。出生配置や自己紹介例、回答、保存データを送信しない。`share_open` / `share_action` に `sr_share_kind=story` を追加。通常レッスンの集計から分離。

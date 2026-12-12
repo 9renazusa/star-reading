@@ -1,7 +1,7 @@
 /* STAR READING — v1.2–1.4 local learning tools. */
 (function(){
   'use strict';
-  var KINDS=['lesson','today','practice'];
+  var KINDS=['lesson','today','practice','challenge'];
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function obj(v){return v && typeof v==='object' && !Array.isArray(v);}
   function int(v,max){return Number.isSafeInteger(v)&&v>=0&&v<=max;}
@@ -121,6 +121,7 @@
       Object.keys(raw.learning.days).forEach(function(k){var r=raw.learning.days[k];if(!dateKey(k)||!obj(r)||Object.keys(r).some(function(x){return KINDS.indexOf(x)<0||r[x]!==true;}))throw Error('学習日付が不正です。');});
       Object.keys(raw.learning.items).forEach(function(k){var r=raw.learning.items[k];if(!/^(w|t|s):.{1,500}$/s.test(k)||!obj(r)||!int(r.right,1000000)||!int(r.wrong,1000000)||(r.last!==null&&!dateKey(r.last)))throw Error('復習履歴が不正です。');});
     }
+    if(raw.challenge!==undefined&&!window.StarChallenge.validate(raw.challenge))throw Error('チャレンジの記録が不正です。');
     return raw;
   }
   function parseBackup(text){if(typeof text!=='string'||text.length>5000000)throw Error('ファイルが大きすぎます。');var j=JSON.parse(text);if(!obj(j)||j.format!=='STAR_READING_BACKUP'||j.version!==1)throw Error('STAR READINGのバックアップファイルを選んでください。');return validateState(j.state);}

@@ -115,7 +115,7 @@
     ctx.globalAlpha=1;ctx.strokeStyle='#bba06a';ctx.lineWidth=2;ctx.strokeRect(38,38,W-76,H-76);
     ctx.lineWidth=1;ctx.strokeRect(49,49,W-98,H-98);
     centered(ctx,'S T A R   R E A D I N G',W/2,92,29,'#d9c18e');
-    centered(ctx,progress?'MY LEARNING JOURNEY':today?"TODAY’S LINE":'MY STARS',W/2,155,36,'#e8dbba');
+    centered(ctx,progress?'MY LEARNING JOURNEY':today?"TODAY’S LINE":data.kind==='story'?'CHALLENGE COMPLETE':'MY STARS',W/2,155,36,'#e8dbba');
     if(progress){
       var cx=W/2,cy=435,r=200;
       ctx.lineWidth=22;ctx.strokeStyle='#505461';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
@@ -147,7 +147,7 @@
   var overlay=null;
   function openCard(data,trigger){
     if(overlay)return;
-    if(!data || ['stars','today','progress'].indexOf(data.kind)<0)return;
+    if(!data || ['stars','today','progress','story'].indexOf(data.kind)<0)return;
     var canvas, png, file;
     try {
       canvas=makeCard(data);png=canvas.toDataURL('image/png');
@@ -193,7 +193,7 @@
     var x=add('a',actions,'X投稿画面','sr-share');
     // Keep the default X caption short; full bilingual text remains copyable.
     var shortPost=data.kind==='progress'?'占星術で英語を学習中！ '+data.words+' / '+data.total+' WORDS — '+rank(data.words):
-      data.kind==='today'?'今日の星の言葉を英語で読みました。':'自分の星を英語で読みました。';
+      data.kind==='story'?'8日間の星読み英語チャレンジ修了！ 自分の10天体を英語で読みました。 #MyStarsMyStory':data.kind==='today'?'今日の星の言葉を英語で読みました。':'自分の星を英語で読みました。';
     x.href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shortPost+'\n英語で読む、自分の星。\n'+APP_URL+'\n#STARREADING #占星術 #英語学習');x.target='_blank';x.rel='noopener noreferrer';
     x.addEventListener('click',function(){window.StarAnalytics.share('share_action',data.kind,'x');status.textContent='Xで保存済みの画像を添付してください。';});
     if(typeof dialog.showModal==='function'){dialog.showModal();}else{dialog.setAttribute('open','');dialog.classList.add('sr-dialog-fallback');}
