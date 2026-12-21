@@ -251,3 +251,10 @@ input[type=checkbox] { accent-color:var(--sr-gold); }
 .sr-ch-story {border-color:var(--sr-gold-deep);}
 .sr-ch-story-text p {font-family:Georgia,serif;font-size:17px;line-height:1.6;border-bottom:1px solid var(--hair);padding:8px 0;}
 @media(max-width:370px){.sr-challenge-days{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Shared daily tip above the Home cards; keep it compact on small screens. */
+.card.sr-daily-tip { padding: 13px 15px; border-inline-start: 2px solid var(--sr-gold); }
+.sr-daily-tip[hidden] { display: none; }
+.sr-daily-tip h2 { margin: 0 0 5px; font-size: .9rem; line-height: 1.5; color: var(--sr-gold); }
+.sr-daily-tip .sr-daily-tip-text { margin: 0 0 4px; line-height: 1.6; }
+.sr-daily-tip .sr-daily-tip-meta { margin: 0; color: var(--grey); font-size: .72rem; }

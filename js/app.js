@@ -317,10 +317,35 @@
     el.querySelectorAll('[data-more]').forEach(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-more'));});});
   }
 
+  var dailyTipTimer;
+  function refreshDailyTip() {
+    clearTimeout(dailyTipTimer);
+    var card = $('home-daily-tip');
+    if (!card || currentView !== 'home' || !window.StarDailyTip) return;
+    var now = new Date();
+    try {
+      var tip = window.StarDailyTip.get(now);
+      if (card.getAttribute('data-date') !== tip.date) {
+        card.innerHTML =
+          '<h2 id="home-daily-tip-title">今日の占星術的ワンポイントアドバイス</h2>' +
+          '<p class="sr-daily-tip-text">' + esc(tip.text) + '</p>' +
+          '<p class="sr-daily-tip-meta"><time datetime="' + esc(tip.date) + '">' +
+          esc(tip.label) + '</time> · 月は' + esc(tip.moon) + '（日本時間の正午）</p>';
+        card.setAttribute('data-date', tip.date);
+        card.hidden = false;
+      }
+    } catch (_) {
+      // A missing ephemeris should not prevent the rest of Home from loading.
+      card.hidden = true;
+    }
+    dailyTipTimer = setTimeout(refreshDailyTip, window.StarDailyTip.nextDayDelay(now) + 50);
+  }
+
   function renderHome() {
     var el = $('view-home');
     var ms = mastered();
-    var html = Challenge.homeHtml(state.challenge) + nextLessonHtml();
+    var html = '<section class="card sr-daily-tip" id="home-daily-tip" aria-labelledby="home-daily-tip-title" hidden></section>' +
+      Challenge.homeHtml(state.challenge) + nextLessonHtml();
 
     html += '<div class="card"><p class="card-label">YOUR PROGRESS</p>' +
       '<div class="big-number">' + ms.words.length + ' <small>/ 1,500 WORDS MASTERED</small></div>' +
@@ -349,6 +374,7 @@
     }
 
     el.innerHTML = html;
+    refreshDailyTip();
     Learning.bindDashboard(el, function(v){ showView(v); });
     bindNextLesson();
     $('home-challenge').addEventListener('click',function(){challengeDay=null;showView('challenge');window.StarAnalytics.challenge('challenge_open');});
