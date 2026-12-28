@@ -1,0 +1,44 @@
+/* STAR READING v1.10 — celestial onboarding, distinct from the study dashboard. */
+body.sr-onboarding .site-header {padding-top:calc(12px + env(safe-area-inset-top,0px));}
+body.sr-onboarding .sr-brand-mark {width:29px;height:29px;margin-bottom:4px;}
+body.sr-onboarding .wordmark {font-size:21px;}
+body.sr-onboarding .tagline {margin:4px 0 8px;font-size:11px;}
+body.sr-onboarding main {padding-top:8px;max-width:560px;}
+body.sr-onboarding .site-footer {padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
+.ob-card {max-width:480px;margin:0 auto 14px;padding:clamp(14px,4vw,25px);border-color:#71634b;background:radial-gradient(ellipse at 50% 10%,#26364c 0%,transparent 70%),linear-gradient(155deg,#172234,#111b2a);}
+.ob-card p {margin:0 0 12px;}
+.ob-top {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ob-top .ob-skip {width:auto;flex:none;padding-inline:8px;}
+.ob-step {white-space:nowrap;}
+.ob-step,.ob-label {font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--sr-gold);}
+.ob-skip,.ob-back,.ob-date-toggle {min-height:44px;}
+.ob-progress {height:5px;border-radius:999px;background:var(--hair);overflow:hidden;margin:0 0 20px;}
+.ob-progress span {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ad8e56,var(--sr-gold));}
+.ob-card h2 {font:400 clamp(22px,5.9vw,29px)/1.45 var(--sr-serif);margin:0 0 12px;color:var(--ink);letter-spacing:.01em;}
+.ob-card h2:focus {outline:none;}
+.ob-welcome,.ob-success {text-align:center;}
+.ob-welcome h2,.ob-success h2 {color:var(--sr-gold);}
+.ob-star {width:90px;height:90px;border-radius:50%;border:1px solid #b99a6370;outline:1px dashed #b99a634d;outline-offset:7px;display:grid;place-items:center;margin:12px auto 22px;color:var(--sr-gold);font:54px/1 var(--sr-serif);background:radial-gradient(circle,#e4c58a17,transparent 70%);}
+.ob-success-star {width:54px;height:54px;font:30px/1 var(--sr-sans);margin-top:8px;margin-bottom:17px;color:#9fdfca;border-color:#74af98;outline-color:#74af9860;}
+.ob-card .ob-primary {width:100%;margin:8px 0;min-height:46px;line-height:1.4;}
+.ob-muted {text-align:center;margin-top:6px!important;}
+.ob-options {display:grid;gap:8px;margin:12px 0;}
+.ob-choice {display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#111b2a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:500 15px/1.5 var(--sr-sans);min-height:48px;cursor:pointer;}
+.ob-choice:hover,.ob-selected {border-color:var(--sr-gold);background:#283448;}
+.ob-choice.ob-wrong {border-color:#d49b9b;}
+.ob-signs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;}
+.ob-sign {flex-direction:column;justify-content:center;gap:2px;text-align:center;min-width:0;padding:5px;font-size:13px;min-height:58px;}
+.ob-sign span {font:23px/1.1 var(--sr-serif);color:var(--sr-gold);}
+.ob-date {border:1px solid var(--hair);border-radius:10px;padding:12px;margin-bottom:10px;background:#111b2a;}
+.ob-date input {width:100%;min-width:0;}
+.ob-sentence {text-align:center;border:1px solid #746443;background:#101827;border-radius:12px;padding:16px 12px;margin:14px 0;}
+.ob-sentence .ob-english {font:400 clamp(22px,6vw,29px)/1.4 var(--sr-serif);margin:7px 0;}
+.ob-sentence .ob-translation {font-size:14px;color:var(--grey);margin:4px 0;}
+.ob-sentence .sr-voice {margin:6px auto 0;min-width:44px;min-height:44px;}
+.ob-quiz {margin:14px 0 6px!important;}
+.ob-feedback {font-size:13px;color:#f2c2c2;min-height:0;}
+.ob-feedback:empty {display:none;}
+.ob-recommend {border:1px solid var(--hair);border-radius:10px;padding:12px 14px;background:#1d2a3e;margin:12px 0;}
+.ob-recommend h3 {font-size:17px;line-height:1.5;margin:6px 0;}
+.ob-recommend p {font-size:14px;margin:0;color:var(--grey);}
+@media(max-width:370px) {.ob-card{padding:12px;}.ob-star{width:70px;height:70px;font-size:42px;}.ob-sign{font-size:12px;min-height:54px;}}

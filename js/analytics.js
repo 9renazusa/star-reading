@@ -3,8 +3,9 @@
   'use strict';
   var ID='G-VZVR4TT4LT', KEY='star-reading-analytics-consent-v1', DISABLE='ga-disable-'+ID;
   var APP='https://9renazusa.github.io/star-reading/', allowed=location.origin==='https://9renazusa.github.io' && /^\/star-reading\/(?:index\.html)?$/.test(location.pathname);
-  var views=['home','curriculum','lesson','today','practice','more','chart','profile','words','setup','backup','challenge'];
+  var views=['home','curriculum','lesson','today','practice','more','chart','profile','words','setup','backup','challenge','onboarding'];
   var current='home', choice=null, loading=false, ready=false, configured=false, measured=false;
+  var onboardingContext=null;
   window[DISABLE]=true;
   function read(){try{var v=localStorage.getItem(KEY);return v==='yes'||v==='no'?v:null;}catch(e){return null;}}
   function store(v){try{localStorage.setItem(KEY,v);}catch(e){}}
@@ -20,7 +21,7 @@
   function landing(){
     var sources={x:'x',twitter:'x',note:'note',threads:'threads',google:'google'};
     var p=new URLSearchParams(location.search), source=p.get('utm_source'), medium=p.get('utm_medium');
-    var campaigns=['launch','star_reading','founding_supporter'];
+    var campaigns=['launch','star_reading','founding_supporter','english_learning','astrology_knowledge','self_discovery','star_challenge'];
     var url=new URL(APP);
     if(Object.prototype.hasOwnProperty.call(sources,source)){
       url.searchParams.set('utm_source',sources[source]);
@@ -47,6 +48,8 @@
     measured=true;
     send('page_view',{page_location:landing(),page_referrer:referrer(),page_title:'STAR READING'});
     send('sr_screen_view',{sr_screen:current});
+    // On a late opt-in, measure only the step currently on screen. Do not backfill.
+    if(current==='onboarding'&&onboardingContext) emitOnboardingStep(onboardingContext);
   }
   function start(){
     if(!allowed||choice!=='yes'||navigator.onLine===false||loading)return;
@@ -103,6 +106,7 @@
   function view(v){
     if(!views.includes(v))return;
     var changed=v!==current;current=v;
+    if(v!=='onboarding')onboardingContext=null;
     if(canSend()&&changed)send('sr_screen_view',{sr_screen:v});
   }
   function lesson(event,unit,order){
@@ -149,6 +153,22 @@
     if(event==='challenge_open'||event==='challenge_complete'){send(event,{});return;}
     if(['challenge_planet_complete','challenge_day_complete'].includes(event)&&Number.isInteger(day)&&day>=1&&day<=8)send(event,{sr_challenge_day:String(day)});
   }
-  window.StarAnalytics={view:view,lesson:lesson,practice:practice,share:share,challenge:challenge,today:function(){send('today_complete',{});}};
+  function emitOnboardingStep(p){
+    if(p.sr_onboarding_step==='1')send('onboarding_start',p);
+    send('onboarding_step_view',p);
+  }
+  function onboarding(type,mode,step,route){
+    if(!['first','replay'].includes(mode)||!Number.isInteger(step)||step<1||step>5)return;
+    var p={sr_onboarding_mode:mode,sr_onboarding_step:String(step)};
+    if(type==='step'){
+      onboardingContext=p;
+      emitOnboardingStep(p);
+    }else if(type==='complete'&&step===5){send('onboarding_complete',p);}
+    else if(type==='skip'&&step<5){send('onboarding_skip',p);}
+    else if(type==='route'&&['home','lesson','challenge','profile','curriculum'].includes(route)){
+      p.sr_onboarding_route=route;send('onboarding_route',p);
+    }
+  }
+  window.StarAnalytics={onboarding:onboarding,view:view,lesson:lesson,practice:practice,share:share,challenge:challenge,today:function(){send('today_complete',{});}};
   ui();if(choice==='yes')start();else clearCookies();
 })();

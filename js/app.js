@@ -40,6 +40,7 @@
 
   var Learning = window.StarLearning;
   var Challenge = window.StarChallenge;
+  var Onboarding = window.StarOnboarding;
   var challengeDay = null, setupForChallenge = false;
   function normalizeWithLearning(raw) {
     var s = Core.normalizeState(raw);
@@ -61,6 +62,9 @@
     } catch (e) { /* fall through */ }
     return defaultState();
   }
+  // Saving a state previously means this is not a new learner. Do not interrupt an update.
+  var hasExistingState = false;
+  try { var previous = JSON.parse(localStorage.getItem(LS_KEY)); hasExistingState = !!previous && typeof previous === 'object' && !Array.isArray(previous); } catch (_) {}
   var state = loadState();
   function saveState() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
@@ -136,18 +140,21 @@
 
   /* ---------------- navigation ---------------- */
 
-  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'curriculum', 'practice', 'backup', 'more', 'challenge'];
+  var VIEWS = ['home', 'setup', 'chart', 'profile', 'today', 'words', 'lesson', 'curriculum', 'practice', 'backup', 'more', 'challenge', 'onboarding'];
   var unitRequestsLeft = 12;
-  var setupForLesson = false;
+  var setupForLesson = false, setupForProfile = false;
   function showView(name) {
     // A quiz in progress is not saved until completion. Avoid accidental loss.
     if (currentView === 'lesson' && name !== 'lesson' && session && session.phase === 'quiz') {
       if (!window.confirm('このレッスンの途中経過は保存されません。移動しますか？')) return;
       session = null;
     } else if (currentView === 'lesson' && name !== 'lesson') session = null;
-    if (name !== 'setup') { setupForLesson = false; setupForChallenge = false; }
+    if (name !== 'setup') { setupForLesson = false; setupForChallenge = false; setupForProfile = false; }
     window.StarExtras.stop();
     currentView = name;
+    document.body.classList.toggle('sr-onboarding', name === 'onboarding');
+    $('main-nav').hidden = name === 'onboarding';
+    $('status-bar').hidden = name === 'onboarding';
     window.StarAnalytics.view(name);
     VIEWS.forEach(function (v) { $('view-' + v).hidden = v !== name; });
     var nav = $('main-nav').querySelectorAll('button');
@@ -171,6 +178,31 @@
     if (name === 'backup') renderBackup();
     renderStatus();
     window.scrollTo(0, 0);
+  }
+  function beginOnboarding(mode) {
+    var knownSign = null;
+    // The selected sign stays within the demo; analytics receives only step/route categories.
+    try {
+      var birth = selfBirth(), ch = birth && !birth.timeUnknown && selfChart();
+      if (ch) knownSign = ch.planets.Sun.sign.index;
+    } catch (_) {}
+    showView('onboarding');
+    Onboarding.start($('view-onboarding'), {
+      mode: mode, knownSign: knownSign, voice: voice,
+      track: function(type, m, step, route) { window.StarAnalytics.onboarding(type,m,step,route); },
+      exit: function(route, m, step) {
+        // The lesson JSON might still be loading; the curriculum remains usable.
+        var next = route === 'lesson' ? catalog().next : null;
+        if (route === 'lesson' && !next) route = 'curriculum';
+        window.StarAnalytics.onboarding('route',m,step,route);
+        if (route === 'lesson') startLesson(next.lesson,next.unit.order);
+        else if (route === 'challenge') {
+          challengeDay=null; showView('challenge'); window.StarAnalytics.challenge('challenge_open');
+        } else if (route === 'profile') {
+          state.viewProfileId='self'; showView('profile');
+        } else showView(route);
+      }
+    });
   }
   function renderStatus() {
     var ms = mastered();
@@ -297,7 +329,8 @@
       ['chart','✧','ホロスコープ','CHART — 星の配置を確認する'],
       ['words','Aa','単語・用語集','WORDS — 覚えた語と占星術用語'],
       ['setup','＋','出生情報・プロフィール','BIRTH DATA — 自分や大切な人の登録'],
-      ['backup','⇄','学習データ管理','DATA — バックアップと復元']
+      ['backup','⇄','学習データ管理','DATA — バックアップと復元'],
+      ['onboarding','✦','初めての方へ・お試しレッスン','約1分の体験をもう一度']
     ];
     el.innerHTML='<h2 class="view-title">MORE — その他の機能</h2><div class="sr-more-list">'+items.map(function(x){
       return '<button type="button" class="sr-more-item" data-more="'+x[0]+'"><span class="sr-more-icon" aria-hidden="true">'+x[1]+'</span>'+
@@ -314,7 +347,7 @@
       '<p>操作に迷ったところ、教材の難易度、追加してほしい機能など、お気軽にお聞かせください。</p>'+
       '<a class="btn ghost sr-feedback-link" data-sr-feedback="more" href="https://mond.how/9ren_azusa" target="_blank" rel="noopener noreferrer">mondで意見を送る ↗</a>'+
       '<p class="small">非公開の質問をご利用ください。端末・ブラウザ・アプリのバージョンと、困った操作を添えていただけると助かります。出生情報などの個人情報は不要です。</p></section>';
-    el.querySelectorAll('[data-more]').forEach(function(b){b.addEventListener('click',function(){showView(b.getAttribute('data-more'));});});
+    el.querySelectorAll('[data-more]').forEach(function(b){b.addEventListener('click',function(){var target=b.getAttribute('data-more');if(target==='onboarding')beginOnboarding('replay');else showView(target);});});
   }
 
   var dailyTipTimer;
@@ -470,7 +503,7 @@
       '<div class="field"><label for="f-lon">経度（東経＋／西経−）</label><input type="number" id="f-lon" step="0.0001" min="-180" max="180" value="' + esc(b.lon) + '"></div>' +
       '<div class="field"><label for="f-tz">UTC時差（日本は9）</label><input type="number" id="f-tz" step="0.5" min="-14" max="14" value="' + esc(b.utcOffset) + '"></div>' +
       '</div>' +
-      '<div class="btn-row"><button type="submit" class="btn">' + (setupForChallenge && isSelf ? '保存してチャレンジへ' : setupForLesson && isSelf ? '保存してレッスンへ' : '保存してチャートを見る') + '</button></div>' +
+      '<div class="btn-row"><button type="submit" class="btn">' + (setupForChallenge && isSelf ? '保存してチャレンジへ' : setupForLesson && isSelf ? '保存してレッスンへ' : setupForProfile ? '保存して基本鑑定へ' : '保存してチャートを見る') + '</button></div>' +
       '</form>';
 
     if (selfBirth() || Challenge.count(state.challenge)) {
@@ -570,6 +603,7 @@
       saveState();
       if (setupForChallenge && profile.relation === 'self') { setupForChallenge = false; showView('challenge'); }
       else if (setupForLesson && profile.relation === 'self') { setupForLesson = false; openNextLesson(); }
+      else if (setupForProfile) { setupForProfile = false; showView('profile'); }
       else showView('chart');
     });
     var db = $('del-birth');
@@ -584,7 +618,7 @@
     var da = $('del-all');
     if (da) da.addEventListener('click', function () {
       if (!confirm('全プロフィールの出生データと学習記録をすべて削除しますか？')) return;
-      state = defaultState(); chartById = {}; setupTargetId = 'self'; saveState(); showView('home');
+      state = defaultState(); chartById = {}; setupTargetId = 'self'; Onboarding.clear(); saveState(); showView('home');
     });
   }
 
@@ -694,6 +728,7 @@
       bindProfileSwitcher(el);
       $('profile-setup').addEventListener('click', function () {
         setupTargetId = p ? p.id : 'self';
+        setupForProfile = true;
         showView('setup');
       });
       return;
@@ -1221,7 +1256,8 @@
     btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
   });
 
-  showView('home');
+  if (Onboarding.shouldAuto(hasExistingState)) beginOnboarding('first');
+  else showView('home');
 
   // Units are data-driven: try unit1..unit12 and keep whichever files
   // exist. Adding a new data/unitN.json is enough to publish that unit —
