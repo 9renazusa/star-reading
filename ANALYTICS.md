@@ -34,3 +34,12 @@
 
 ## v1.9 チャレンジ
 - `sr_screen_view` の `sr_screen=challenge`、`challenge_open`（HOME入口の操作）、`challenge_planet_complete`、`challenge_day_complete`（その日程の全惑星を初修了）、`challenge_complete`（10天体初修了）。日程イベントの `sr_challenge_day` は 1–8 の固定値。出生配置や自己紹介例、回答、保存データを送信しない。`share_open` / `share_action` に `sr_share_kind=story` を追加。通常レッスンの集計から分離。
+
+## v1.10 初回オンボーディング
+- 初回だけ表示（既存の学習データがある端末は自動表示しない）。「その他」からの再体験とは区別する。
+- 計測イベント: `onboarding_start`、`onboarding_step_view`、`onboarding_complete`（ミニ問題正解・結果画面到達）、`onboarding_skip`、`onboarding_route`（遷移操作）。
+- イベント範囲のカスタムディメンション: `sr_onboarding_mode` (first/replay)、`sr_onboarding_step` (1–5)、`sr_onboarding_route` (home/lesson/challenge/profile/curriculum、遷移イベントのみ)。画面閲覧は `sr_screen=onboarding`。
+- ファネル探索: first のみに絞り、ステップ1→2→3→4→5を比較。完了後の本編 `lesson_start` や `challenge_open`・`lesson_complete` も確認する。ステップの戻る操作は再表示として記録するので、イベント数ではなくユーザー数を用いる。
+- 同意後のみ送信。同意・タグ読み込みが途中の場合はその時点の画面から計測する。未同意の過去イベントをさかのぼって計測しない。学習目的、選択星座、生年月日、英文、クイズ選択肢の回答は送信しない。
+- UTM許可リストに `english_learning`、`astrology_knowledge`、`self_discovery`、`star_challenge` を追加。例: https://9renazusa.github.io/star-reading/?utm_source=threads&utm_medium=social&utm_campaign=english_learning
+- GA4管理画面でカスタムディメンションを登録し、公開後リアルタイム／DebugViewで受信を確かめる（本番URLにのみ計測あり）。
